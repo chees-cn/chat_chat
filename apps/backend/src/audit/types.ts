@@ -66,6 +66,7 @@ export type AuditAction =
   // Privacy actions
   | 'privacy.export_request'
   | 'privacy.export_complete'
+  | 'privacy.export_download'
   | 'privacy.delete_request'
   | 'privacy.delete_cancel'
   | 'privacy.delete_complete'

@@ -143,10 +143,9 @@ function getRedactionStrategy(
     return 'none';
   }
 
-  // Check against PII field list
+  // Check against PII field list (exact match only)
   const isPII = ALL_PII_FIELDS.some(pii => 
-    fieldName.toLowerCase() === pii.toLowerCase() ||
-    fieldName.toLowerCase().includes(pii.toLowerCase())
+    fieldName.toLowerCase() === pii.toLowerCase()
   );
   
   if (isPII) {

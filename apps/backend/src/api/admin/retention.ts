@@ -14,7 +14,7 @@ import { Router, Request, Response } from 'express';
 import { authenticateToken, requireAdmin, requireSuper } from '../../middleware/auth.js';
 import { getRetentionService } from '../../compliance/retention.js';
 import { getAuditService } from '../../audit/service.js';
-import { LegalHoldType } from '../../audit/types.js';
+import { LegalHold, LegalHoldType } from '../../compliance/types.js';
 import { logger } from '../../logger.js';
 
 const router = Router();

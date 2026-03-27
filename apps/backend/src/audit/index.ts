@@ -17,13 +17,6 @@ export {
   InMemoryAuditStorage,
   initializeAuditService,
   getAuditService,
-  auditCharacterCreate,
-  auditCharacterUpdate,
-  auditUserExport,
-  auditAccessDenied,
-  auditAdminAction,
-  generateIntegrityHash,
-  verifyIntegrity,
   type AuditStorage,
 } from './service.js';
 
@@ -33,8 +26,6 @@ export {
   createAdminAuditMiddleware,
   createAccessAuditMiddleware,
   withAudit,
-  getRouteMapping,
-  createAuditContext,
   type AuditMiddlewareOptions,
   type RequestLike,
   type ResponseLike,

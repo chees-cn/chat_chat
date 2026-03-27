@@ -7,6 +7,21 @@
  * - Legal holds
  */
 
+// Types
+export {
+  PII_FIELDS,
+  ALL_PII_FIELDS,
+  LegalHold,
+  LegalHoldType,
+  LegalHoldScope,
+  type PIICategory,
+  type PIIField,
+  type RedactionStrategy,
+  type RedactionConfig,
+  type RedactionRule,
+  type RetentionPolicy,
+} from './types.js';
+
 // Redaction
 export {
   redactPII,
@@ -20,8 +35,6 @@ export {
   maskIPAddress,
   redactRequest,
   safeErrorMessage,
-  PII_FIELDS,
-  ALL_PII_FIELDS,
 } from './redaction.js';
 
 // Retention
