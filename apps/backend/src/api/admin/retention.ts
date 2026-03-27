@@ -14,7 +14,7 @@ import { Router, Request, Response } from 'express';
 import { authenticateToken, requireAdmin, requireSuper } from '../../middleware/auth.js';
 import { getRetentionService } from '../../compliance/retention.js';
 import { getAuditService } from '../../audit/service.js';
-import { LegalHold, LegalHoldType } from '../../compliance/types.js';
+import type { LegalHold, LegalHoldType } from '../../audit/types.js';
 import { logger } from '../../logger.js';
 
 const router = Router();
@@ -364,7 +364,7 @@ router.post(
         action: 'system.legal_hold_create',
         resourceType: 'LegalHold',
         resourceId: hold.id,
-        after: hold,
+        after: hold as unknown as Record<string, unknown>,
         metadata: {
           source: 'admin_console',
           holdType: type,

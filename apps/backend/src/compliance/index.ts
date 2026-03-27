@@ -11,15 +11,16 @@
 export {
   PII_FIELDS,
   ALL_PII_FIELDS,
-  LegalHold,
-  LegalHoldType,
-  LegalHoldScope,
   type PIICategory,
   type PIIField,
-  type RedactionStrategy,
-  type RedactionConfig,
-  type RedactionRule,
+  // Re-exported from audit/types.ts (canonical source)
+  type LegalHold,
+  type LegalHoldType,
   type RetentionPolicy,
+  type RetentionEnforcementResult,
+  type RedactionStrategy,
+  type RedactionRule,
+  type RedactionConfig,
 } from './types.js';
 
 // Redaction
