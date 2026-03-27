@@ -13,6 +13,7 @@ import {
   AuditContext,
   Actor,
   ActorType,
+  AuditAction,
 } from './types.js';
 import { redactForAudit } from '../compliance/redaction.js';
 
@@ -202,8 +203,8 @@ export class InMemoryAuditStorage implements AuditStorage {
 
     const stats: AuditLogStats = {
       totalLogs: logs.length,
-      logsByAction: {},
-      logsByActorType: {},
+      logsByAction: {} as Record<AuditAction, number>,
+      logsByActorType: {} as Record<ActorType, number>,
       timeRange: {
         oldest: logs.length > 0 ? new Date(Math.min(...logs.map(l => l.timestamp.getTime()))) : new Date(),
         newest: logs.length > 0 ? new Date(Math.max(...logs.map(l => l.timestamp.getTime()))) : new Date(),

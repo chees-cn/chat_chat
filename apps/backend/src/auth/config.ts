@@ -37,8 +37,19 @@ export const RATE_LIMIT_BLOCK_DURATION_MS = 60 * 60 * 1000;
 // Security Configuration
 // ============================================================================
 
-/** JWT secret for signing tokens (should be overridden by env var) */
-export const JWT_SECRET = process.env.JWT_SECRET || 'development-secret-do-not-use-in-production';
+/** JWT secret for signing tokens (must be set via env var in production) */
+export const JWT_SECRET = (() => {
+  const secret = process.env.JWT_SECRET;
+  if (!secret) {
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error('JWT_SECRET environment variable must be set in production');
+    }
+    // In development, use a temporary secret with a warning
+    console.warn('[SECURITY] Using temporary development JWT secret. Set JWT_SECRET env var for proper security.');
+    return 'dev-temp-' + Date.now() + '-' + Math.random().toString(36).slice(2);
+  }
+  return secret;
+})();
 
 /** JWT issuer */
 export const JWT_ISSUER = process.env.JWT_ISSUER || 'virtual-character-chat';

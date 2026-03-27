@@ -493,19 +493,19 @@ export function withAudit<T extends (...args: unknown[]) => unknown>(
     getResourceId: (...args: Parameters<T>) => string;
     getContext: (...args: Parameters<T>) => AuditContext;
     getBefore?: (...args: Parameters<T>) => Record<string, unknown> | null;
-    getAfter?: (result: ReturnType<T>, ...args: Parameters<T>) => Record<string, unknown> | null;
+    getAfter?: (result: Awaited<ReturnType<T>>, ...args: Parameters<T>) => Record<string, unknown> | null;
   }
-): (...args: Parameters<T>) => Promise<ReturnType<T>> {
-  return async (...args: Parameters<T>): Promise<ReturnType<T>> => {
+): (fn: T, ...args: Parameters<T>) => Promise<Awaited<ReturnType<T>>> {
+  return async (fn: T, ...args: Parameters<T>): Promise<Awaited<ReturnType<T>>> => {
     const context = options.getContext(...args);
     const resourceId = options.getResourceId(...args);
     const before = options.getBefore ? options.getBefore(...args) : null;
 
-    let result: ReturnType<T>;
+    let result: Awaited<ReturnType<T>>;
     let error: Error | null = null;
 
     try {
-      result = await (args[0] as T)(...args.slice(1));
+      result = await fn(...args) as Awaited<ReturnType<T>>;
     } catch (err) {
       error = err instanceof Error ? err : new Error(String(err));
       throw error;

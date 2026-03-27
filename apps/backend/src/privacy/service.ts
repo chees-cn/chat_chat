@@ -49,7 +49,7 @@ export interface PrivacyStorage {
   getUserProfile(userId: string, tenantId: string): Promise<UserProfileExport | null>;
   getUserConversations(userId: string, tenantId: string): Promise<ConversationExport[]>;
   getUserMemories(userId: string, tenantId: string): Promise<MemoryExport[]>;
-  getUserAuditLog(userId: string, tenantId: string): Promise<Array<{ timestamp: string; action: string; resourceType: string }>>;
+  getUserAuditLog(userId: string, tenantId: string): Promise<Array<{ timestamp: string; action: string; resourceType: string; resourceId: string }>>;
   
   /** Store export file */
   storeExportFile(jobId: string, data: PrivacyExportData): Promise<{ filePath: string; fileSize: number; checksum: string }>;
@@ -146,9 +146,14 @@ export class InMemoryPrivacyStorage implements PrivacyStorage {
     return this.userData.get(key)?.memories || [];
   }
 
-  async getUserAuditLog(userId: string, tenantId: string): Promise<Array<{ timestamp: string; action: string; resourceType: string }>> {
+  async getUserAuditLog(userId: string, tenantId: string): Promise<Array<{ timestamp: string; action: string; resourceType: string; resourceId: string }>> {
     const key = `${tenantId}:${userId}`;
-    return this.userData.get(key)?.auditLog || [];
+    const auditLog = this.userData.get(key)?.auditLog || [];
+    // Map to ensure resourceId is present (defaults to empty string if missing)
+    return auditLog.map(entry => ({
+      ...entry,
+      resourceId: (entry as { resourceId?: string }).resourceId || '',
+    }));
   }
 
   async storeExportFile(jobId: string, data: PrivacyExportData): Promise<{ filePath: string; fileSize: number; checksum: string }> {
@@ -678,11 +683,15 @@ export function initializePrivacyService(
   if (!storage) {
     storage = new InMemoryPrivacyStorage();
   }
-  if (!auditService) {
+  let resolvedAuditService = auditService;
+  if (!resolvedAuditService) {
     const { initializeAuditService } = require('../audit/service.js');
-    auditService = initializeAuditService();
+    resolvedAuditService = initializeAuditService();
   }
-  globalPrivacyService = new PrivacyService(storage, auditService, gracePeriodDays);
+  if (!resolvedAuditService) {
+    throw new Error('Failed to initialize audit service');
+  }
+  globalPrivacyService = new PrivacyService(storage, resolvedAuditService, gracePeriodDays);
   return globalPrivacyService;
 }
 
