@@ -7,6 +7,7 @@
 
 import type { RevokedTokenEntry, TokenType } from './types.js';
 import { REVOCATION_CLEANUP_INTERVAL_MS, REVOCATION_MAX_AGE_MS } from './config.js';
+import { logger } from '../logger.js';
 
 // In-memory revocation store
 // Key: JWT ID (jti), Value: RevokedTokenEntry
@@ -31,7 +32,7 @@ export function startRevocationCleanup(): void {
     cleanupExpiredTokens();
   }, REVOCATION_CLEANUP_INTERVAL_MS);
   
-  console.log('[Auth] Token revocation cleanup started');
+  logger.info('[Auth] Token revocation cleanup started');
 }
 
 /**
@@ -41,7 +42,7 @@ export function stopRevocationCleanup(): void {
   if (cleanupInterval) {
     clearInterval(cleanupInterval);
     cleanupInterval = null;
-    console.log('[Auth] Token revocation cleanup stopped');
+    logger.info('[Auth] Token revocation cleanup stopped');
   }
 }
 
@@ -72,7 +73,7 @@ export function revokeToken(
   }
   revokedTokensByUser.get(userId)!.add(jti);
   
-  console.log(`[Auth] Token revoked: ${jti} (user: ${userId}, type: ${type})`);
+  logger.info(`[Auth] Token revoked: ${jti} (user: ${userId}, type: ${type})`);
 }
 
 /**
@@ -89,7 +90,7 @@ export function revokeUserTokens(userId: string): void {
   const userTokens = revokedTokensByUser.get(userId);
   
   if (!userTokens) {
-    console.log(`[Auth] No active tokens found for user: ${userId}`);
+    logger.info(`[Auth] No active tokens found for user: ${userId}`);
     return;
   }
   
@@ -107,7 +108,7 @@ export function revokeUserTokens(userId: string): void {
     }
   });
   
-  console.log(`[Auth] Revoked ${revokedCount} tokens for user: ${userId}`);
+  logger.info(`[Auth] Revoked ${revokedCount} tokens for user: ${userId}`);
 }
 
 /**
@@ -137,7 +138,7 @@ function cleanupExpiredTokens(): void {
   }
   
   if (cleanedCount > 0) {
-    console.log(`[Auth] Cleaned up ${cleanedCount} expired revoked tokens`);
+    logger.info(`[Auth] Cleaned up ${cleanedCount} expired revoked tokens`);
   }
 }
 
@@ -160,5 +161,5 @@ export function getRevocationStats(): {
 export function clearRevokedTokens(): void {
   revokedTokens.clear();
   revokedTokensByUser.clear();
-  console.log('[Auth] All revoked tokens cleared');
+  logger.info('[Auth] All revoked tokens cleared');
 }

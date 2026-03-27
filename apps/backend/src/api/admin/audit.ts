@@ -13,6 +13,7 @@ import { Router, Request, Response } from 'express';
 import { authenticateToken, requireAdmin, requireSuper } from '../../middleware/auth.js';
 import { getAuditService } from '../../audit/service.js';
 import { AuditLogQuery, AuditLog } from '../../audit/types.js';
+import { logger } from '../../logger.js';
 
 const router = Router();
 
@@ -151,7 +152,7 @@ router.get(
         },
       });
     } catch (err) {
-      console.error('[AuditAPI] Query failed:', err);
+      logger.error('[AuditAPI] Query failed:', err);
       return res.status(500).json({
         success: false,
         error: {
@@ -224,7 +225,7 @@ router.get(
         },
       });
     } catch (err) {
-      console.error('[AuditAPI] Get log failed:', err);
+      logger.error('[AuditAPI] Get log failed:', err);
       return res.status(500).json({
         success: false,
         error: {
@@ -272,7 +273,7 @@ router.get(
         data: stats,
       });
     } catch (err) {
-      console.error('[AuditAPI] Stats failed:', err);
+      logger.error('[AuditAPI] Stats failed:', err);
       return res.status(500).json({
         success: false,
         error: {
@@ -320,7 +321,7 @@ router.post(
         },
       });
     } catch (err) {
-      console.error('[AuditAPI] Export failed:', err);
+      logger.error('[AuditAPI] Export failed:', err);
       return res.status(500).json({
         success: false,
         error: {
@@ -362,7 +363,7 @@ router.get(
         },
       });
     } catch (err) {
-      console.error('[AuditAPI] Verify failed:', err);
+      logger.error('[AuditAPI] Verify failed:', err);
       return res.status(500).json({
         success: false,
         error: {
@@ -428,7 +429,7 @@ router.get(
         },
       });
     } catch (err) {
-      console.error('[AuditAPI] Verify log failed:', err);
+      logger.error('[AuditAPI] Verify log failed:', err);
       return res.status(500).json({
         success: false,
         error: {
@@ -500,7 +501,7 @@ router.get(
         },
       });
     } catch (err) {
-      console.error('[AuditAPI] Privacy jobs audit failed:', err);
+      logger.error('[AuditAPI] Privacy jobs audit failed:', err);
       return res.status(500).json({
         success: false,
         error: {

@@ -18,6 +18,7 @@ import { revokeToken } from '../../auth/revocation.js';
 import type { LoginRequest, RefreshTokenRequest, LogoutRequest } from '../../auth/types.js';
 import { TOKEN_TYPE_REFRESH } from '../../auth/types.js';
 import { USER_ROLE } from '../../auth/types.js';
+import { logger } from '../../logger.js';
 
 const router = Router();
 
@@ -80,7 +81,7 @@ router.post(
         },
       });
     } catch (error) {
-      console.error('[Auth] Login error:', error);
+      logger.error('[Auth] Login error:', error);
       res.status(500).json({
         success: false,
         error: {
@@ -162,7 +163,7 @@ router.post(
         data: newTokens,
       });
     } catch (error) {
-      console.error('[Auth] Refresh error:', error);
+      logger.error('[Auth] Refresh error:', error);
       res.status(500).json({
         success: false,
         error: {
@@ -214,7 +215,7 @@ router.post(
         message: 'Logged out successfully',
       });
     } catch (error) {
-      console.error('[Auth] Logout error:', error);
+      logger.error('[Auth] Logout error:', error);
       res.status(500).json({
         success: false,
         error: {
@@ -255,7 +256,7 @@ router.post(
         message: 'Logged out from all devices',
       });
     } catch (error) {
-      console.error('[Auth] Logout all error:', error);
+      logger.error('[Auth] Logout all error:', error);
       res.status(500).json({
         success: false,
         error: {

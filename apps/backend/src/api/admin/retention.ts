@@ -61,7 +61,7 @@ router.get(
         data: policy,
       });
     } catch (err) {
-      console.error('[RetentionAPI] Get policy failed:', err);
+      logger.error('[RetentionAPI] Get policy failed:', err);
       return res.status(500).json({
         success: false,
         error: {
@@ -148,7 +148,7 @@ router.put(
         message: 'Retention policy updated successfully',
       });
     } catch (err) {
-      console.error('[RetentionAPI] Update policy failed:', err);
+      logger.error('[RetentionAPI] Update policy failed:', err);
       
       const message = err instanceof Error ? err.message : 'Failed to update retention policy';
       const statusCode = message.includes('Invalid retention policy') ? 400 : 500;
@@ -222,7 +222,7 @@ router.post(
         },
       });
     } catch (err) {
-      console.error('[RetentionAPI] Enforcement failed:', err);
+      logger.error('[RetentionAPI] Enforcement failed:', err);
       return res.status(500).json({
         success: false,
         error: {
@@ -295,7 +295,7 @@ router.get(
         },
       });
     } catch (err) {
-      console.error('[RetentionAPI] List legal holds failed:', err);
+      logger.error('[RetentionAPI] List legal holds failed:', err);
       return res.status(500).json({
         success: false,
         error: {
@@ -379,7 +379,7 @@ router.post(
         message: 'Legal hold created successfully',
       });
     } catch (err) {
-      console.error('[RetentionAPI] Create legal hold failed:', err);
+      logger.error('[RetentionAPI] Create legal hold failed:', err);
       return res.status(500).json({
         success: false,
         error: {
@@ -440,7 +440,7 @@ router.delete(
         message: 'Legal hold lifted successfully',
       });
     } catch (err) {
-      console.error('[RetentionAPI] Lift legal hold failed:', err);
+      logger.error('[RetentionAPI] Lift legal hold failed:', err);
       
       const message = err instanceof Error ? err.message : 'Failed to lift legal hold';
       const statusCode = message.includes('not found') ? 404 : 500;
@@ -506,7 +506,7 @@ router.get(
         },
       });
     } catch (err) {
-      console.error('[RetentionAPI] Check legal hold failed:', err);
+      logger.error('[RetentionAPI] Check legal hold failed:', err);
       return res.status(500).json({
         success: false,
         error: {

@@ -125,7 +125,7 @@ router.post(
         },
       });
     } catch (err) {
-      console.error('[PrivacyAPI] Export request failed:', err);
+      logger.error('[PrivacyAPI] Export request failed:', err);
       res.status(500).json({
         success: false,
         error: {
@@ -200,7 +200,7 @@ router.get(
         data: response,
       });
     } catch (err) {
-      console.error('[PrivacyAPI] Get export status failed:', err);
+      logger.error('[PrivacyAPI] Get export status failed:', err);
       res.status(500).json({
         success: false,
         error: {
@@ -262,7 +262,7 @@ router.get(
       res.setHeader('Content-Disposition', `attachment; filename="export-${jobId}.json"`);
       res.send(result.data);
     } catch (err) {
-      console.error('[PrivacyAPI] Download failed:', err);
+      logger.error('[PrivacyAPI] Download failed:', err);
       res.status(500).json({
         success: false,
         error: {
@@ -364,7 +364,7 @@ router.post(
         },
       });
     } catch (err) {
-      console.error('[PrivacyAPI] Deletion request failed:', err);
+      logger.error('[PrivacyAPI] Deletion request failed:', err);
       res.status(500).json({
         success: false,
         error: {
@@ -421,7 +421,7 @@ router.post(
         },
       });
     } catch (err) {
-      console.error('[PrivacyAPI] Cancel deletion failed:', err);
+      logger.error('[PrivacyAPI] Cancel deletion failed:', err);
       
       // Check for specific error types
       const message = err instanceof Error ? err.message : 'Cancel deletion failed';
@@ -498,7 +498,7 @@ router.get(
         data: response,
       });
     } catch (err) {
-      console.error('[PrivacyAPI] Get deletion status failed:', err);
+      logger.error('[PrivacyAPI] Get deletion status failed:', err);
       res.status(500).json({
         success: false,
         error: {
@@ -561,7 +561,7 @@ router.get(
         },
       });
     } catch (err) {
-      console.error('[PrivacyAPI] List jobs failed:', err);
+      logger.error('[PrivacyAPI] List jobs failed:', err);
       res.status(500).json({
         success: false,
         error: {
@@ -600,7 +600,7 @@ router.get(
         data: overview,
       });
     } catch (err) {
-      console.error('[PrivacyAPI] Data overview failed:', err);
+      logger.error('[PrivacyAPI] Data overview failed:', err);
       res.status(500).json({
         success: false,
         error: {
