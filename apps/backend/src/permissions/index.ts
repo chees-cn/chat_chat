@@ -283,7 +283,7 @@ export function checkPermission(
   if (matchingPermissions.length === 0) {
     return {
       allowed: false,
-      reason: `No permission found for ${resourceType}.${action}`,
+      reason: 'Permission denied',
       requiredRole: getRequiredRole(resourceType, action),
       actualRole: primaryRole,
     };
@@ -291,8 +291,25 @@ export function checkPermission(
 
   // Check each permission
   for (const permission of matchingPermissions) {
-    // If no conditions, permission is granted
+    // If no conditions, still check tenant isolation for cross-tenant access
     if (!permission.conditions || permission.conditions.length === 0) {
+      // Super admins (owner role) can access cross-tenant
+      if (primaryRole === 'owner') {
+        return {
+          allowed: true,
+          actualRole: primaryRole,
+        };
+      }
+      // For other roles, check tenant match if resource has tenantId
+      if (context?.resource?.tenantId && context.resource.tenantId !== actor.tenantId) {
+        return {
+          allowed: false,
+          reason: 'Permission denied',
+          requiredRole: permission.role,
+          actualRole: primaryRole,
+          conditionsFailed: ['tenant_match'],
+        };
+      }
       return {
         allowed: true,
         actualRole: primaryRole,

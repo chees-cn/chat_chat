@@ -58,13 +58,9 @@ function redactPartial(value: unknown): string {
     return '[REDACTED]';
   }
 
-  // Email redaction: u***@example.com
+  // Email redaction: align with maskEmail() for consistency
   if (value.includes('@')) {
-    const [local, domain] = value.split('@');
-    if (local.length <= 2) {
-      return `*${local.slice(-1)}@${domain}`;
-    }
-    return `${local[0]}${'*'.repeat(local.length - 2)}${local.slice(-1)}@${domain}`;
+    return maskEmail(value);
   }
 
   // Phone redaction: ***-***-1234
@@ -143,23 +139,23 @@ function getRedactionStrategy(
     return 'none';
   }
 
-  // Check against PII field list (exact match only)
-  const isPII = ALL_PII_FIELDS.some(pii => 
-    fieldName.toLowerCase() === pii.toLowerCase()
-  );
-  
-  if (isPII) {
-    return config.defaultStrategy;
-  }
-
-  // Check custom rules
+  // Check custom rules first (they have priority over default PII handling)
   for (const rule of config.rules) {
     if (fieldMatches(fieldName, rule.fieldPattern)) {
       return rule.strategy;
     }
   }
 
-  return config.defaultStrategy;
+  // Check against PII field list (exact match only)
+  const isPII = ALL_PII_FIELDS.some(pii =>
+    fieldName.toLowerCase() === pii.toLowerCase()
+  );
+
+  if (isPII) {
+    return config.defaultStrategy;
+  }
+
+  return 'none';
 }
 
 // ============================================================================
@@ -375,9 +371,12 @@ export function maskEmail(email: string): string {
   }
   const [local, domain] = email.split('@');
   if (local.length <= 2) {
+    // For 1-2 char locals: mask first, keep last
     return `*${local.slice(-1)}@${domain}`;
   }
-  return `${local[0]}${'*'.repeat(Math.min(local.length - 2, 5))}${local.slice(-1)}@${domain}`;
+  // For 3+ char locals: keep first, mask middle, keep last
+  // Use local.length - 2 to mask all middle characters
+  return `${local[0]}${'*'.repeat(local.length - 2)}${local.slice(-1)}@${domain}`;
 }
 
 /**

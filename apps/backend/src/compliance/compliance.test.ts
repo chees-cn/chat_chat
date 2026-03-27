@@ -121,7 +121,9 @@ describe('PII Redaction', () => {
 
   describe('maskEmail', () => {
     it('should mask email correctly', () => {
-      expect(maskEmail('john@example.com')).toBe('j***n@example.com');
+      // 4-char local: keep first and last, mask middle (2 chars)
+      expect(maskEmail('john@example.com')).toBe('j**n@example.com');
+      // 2-char local: mask first, keep last
       expect(maskEmail('ab@example.com')).toBe('*b@example.com');
     });
 
