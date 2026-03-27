@@ -1,0 +1,35 @@
+=== Testing User Login ===
+
+Request:
+POST http://localhost:3000/api/v1/auth/login
+Body: {"email": "user@example.com", "password": "password123"}
+
+Response:
+{"success":true,"data":{"accessToken":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c2VyLTAwMSIsInR5cGUiOiJhY2Nlc3MiLCJ0ZW5hbnRJZCI6InRlbmFudC0wMDEiLCJyb2xlIjoidXNlciIsImlhdCI6MTc3NDYwMjgxNiwiZXhwIjoxNzc0NjAzNzE2LCJqdGkiOiJkMGRkZGE4ZC0zZTg0LTRhMGQtYTdhMy1hNWIxYjMzNjRiYjMiLCJpc3MiOiJ2aXJ0dWFsLWNoYXJhY3Rlci1jaGF0IiwiYXVkIjoidmlydHVhbC1jaGFyYWN0ZXItY2hhdC1hcGkifQ.N3hhNkpLWTVxeUVQd24raHplaGkvUnJqRUs5Yk5aMmg4Qm9VS09CQ1d3az0","refreshToken":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c2VyLTAwMSIsInR5cGUiOiJyZWZyZXNoIiwiaWF0IjoxNzc0NjAyODE2LCJleHAiOjE3NzUyMDc2MTYsImp0aSI6ImM5OWY2YjA2LTAzMmMtNDJjMi1hMTIzLWUyNjg3MmVlYTk3ZSIsImlzcyI6InZpcnR1YWwtY2hhcmFjdGVyLWNoYXQiLCJhdWQiOiJ2aXJ0dWFsLWNoYXJhY3Rlci1jaGF0LWFwaSJ9.ckpQYUlIOTluK252VGl4NEpGakN6WjBvcXEzYkllT0doTHFGeEF0VC90ND0","accessTokenExpiresIn":900,"refreshTokenExpiresIn":604800,"user":{"id":"user-001","email":"user@example.com","role":"user","tenantId":"tenant-001"}}}
+
+=== Testing Token Refresh ===
+
+Request:
+POST http://localhost:3000/api/v1/auth/refresh
+Body: {"refreshToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c2VyLTAwMSIsInR5cGUiOiJyZWZyZXNoIiwiaWF0IjoxNzc0NjAyODE2LCJleHAiOjE3NzUyMDc2MTYsImp0aSI6ImM5OWY2YjA2LTAzMmMtNDJjMi1hMTIzLWUyNjg3MmVlYTk3ZSIsImlzcyI6InZpcnR1YWwtY2hhcmFjdGVyLWNoYXQiLCJhdWQiOiJ2aXJ0dWFsLWNoYXJhY3Rlci1jaGF0LWFwaSJ9.ckpQYUlIOTluK252VGl4NEpGakN6WjBvcXEzYkllT0doTHFGeEF0VC90ND0"}
+
+Response:
+{"success":true,"data":{"accessToken":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c2VyLTAwMSIsInR5cGUiOiJhY2Nlc3MiLCJ0ZW5hbnRJZCI6InRlbmFudC0wMDEiLCJyb2xlIjoidXNlciIsImlhdCI6MTc3NDYwMjg0MiwiZXhwIjoxNzc0NjAzNzQyLCJqdGkiOiI1ZGYyZGU5ZS0zZTcxLTQ2ODgtYTAwMy02YjYyYWNmN2M3ZjgiLCJpc3MiOiJ2aXJ0dWFsLWNoYXJhY3Rlci1jaGF0IiwiYXVkIjoidmlydHVhbC1jaGFyYWN0ZXItY2hhdC1hcGkifQ.NGcrQjduTU1yd3UzV1NJT2J3a01WbXBCQ0RMMW5UMjlWb0pUOGlhQkxyYz0","refreshToken":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c2VyLTAwMSIsInR5cGUiOiJyZWZyZXNoIiwiaWF0IjoxNzc0NjAyODQyLCJleHAiOjE3NzUyMDc2NDIsImp0aSI6IjU2M2YyZDI2LTk2ZWUtNGU1Ni05YjYwLTc4YmM0MTg3NWZmMCIsImlzcyI6InZpcnR1YWwtY2hhcmFjdGVyLWNoYXQiLCJhdWQiOiJ2aXJ0dWFsLWNoYXJhY3Rlci1jaGF0LWFwaSJ9.NW94ZFJXc2RwWW5LOENNdE9qN3BuaGRXQWltbUM2QkxLb2hJZm9MdUlBZz0","accessTokenExpiresIn":900,"refreshTokenExpiresIn":604800}}
+
+=== Testing Protected Endpoint ===
+
+Request:
+GET http://localhost:3000/api/v1/protected
+Header: Authorization: Bearer <access_token>
+
+Response:
+{"success":true,"data":{"message":"This is a protected endpoint","user":{"userId":"user-001","tenantId":"tenant-001","role":"user","tokenId":"5df2de9e-3e71-4688-a003-6b62acf7c7f8","token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c2VyLTAwMSIsInR5cGUiOiJhY2Nlc3MiLCJ0ZW5hbnRJZCI6InRlbmFudC0wMDEiLCJyb2xlIjoidXNlciIsImlhdCI6MTc3NDYwMjg0MiwiZXhwIjoxNzc0NjAzNzQyLCJqdGkiOiI1ZGYyZGU5ZS0zZTcxLTQ2ODgtYTAwMy02YjYyYWNmN2M3ZjgiLCJpc3MiOiJ2aXJ0dWFsLWNoYXJhY3Rlci1jaGF0IiwiYXVkIjoidmlydHVhbC1jaGFyYWN0ZXItY2hhdC1hcGkifQ.NGcrQjduTU1yd3UzV1NJT2J3a01WbXBCQ0RMMW5UMjlWb0pUOGlhQkxyYz0"}}}
+
+=== Testing Logout ===
+
+Request:
+POST http://localhost:3000/api/v1/auth/logout
+Header: Authorization: Bearer <access_token>
+
+Response:
+{"success":true,"message":"Logged out successfully"}

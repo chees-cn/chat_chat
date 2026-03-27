@@ -1,0 +1,68 @@
+=== Testing Admin Login ===
+
+Request:
+POST http://localhost:3000/api/v1/admin/auth/login
+Body: {"username": "admin", "password": "admin123"}
+
+Response:
+{"success":true,"data":{"accessToken":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhZG1pbi0wMDEiLCJ0eXBlIjoiYWNjZXNzIiwidGVuYW50SWQiOiJ0ZW5hbnQtMDAxIiwicm9sZSI6ImFkbWluIiwiaWF0IjoxNzc0NjAyODgxLCJleHAiOjE3NzQ2MDM3ODEsImp0aSI6IjhmZDA1ZWJmLWJlZWUtNGEyZC05YmEzLTY0YTcxNTlkZjdmMiIsImlzcyI6InZpcnR1YWwtY2hhcmFjdGVyLWNoYXQiLCJhdWQiOiJ2aXJ0dWFsLWNoYXJhY3Rlci1jaGF0LWFwaSJ9.SzNmMFluZXkwelgzV2J6cW1yTjFGK3l2N2xxYnhVem5NVGlFZUlJN3RxQT0","refreshToken":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhZG1pbi0wMDEiLCJ0eXBlIjoicmVmcmVzaCIsImlhdCI6MTc3NDYwMjg4MSwiZXhwIjoxNzc1MjA3NjgxLCJqdGkiOiJkOGNiYWVhYi0zNTBiLTQ5OTctOTZmMy0wODYyZGI0NzYyNjkiLCJpc3MiOiJ2aXJ0dWFsLWNoYXJhY3Rlci1jaGF0IiwiYXVkIjoidmlydHVhbC1jaGFyYWN0ZXItY2hhdC1hcGkifQ.bStBOUt0b2NrcUwxcGtlMDNkSHU1TlZMN3piUENUU3dEbzJGMllINWd0az0","accessTokenExpiresIn":900,"refreshTokenExpiresIn":604800,"admin":{"id":"admin-001","username":"admin","role":"admin","tenantId":"tenant-001"}}}
+
+=== Testing Role Boundary: User Accessing Admin Endpoint (FORBIDDEN) ===
+
+Request:
+GET http://localhost:3000/api/v1/admin/dashboard
+Header: Authorization: Bearer <user_token>
+
+Response (Expected: 403 Forbidden):
+{"success":false,"error":{"message":"Admin access required","code":"ADMIN_REQUIRED"}}
+
+=== Testing Super Admin Boundary: Admin Accessing Super Endpoint (FORBIDDEN) ===
+
+Request:
+DELETE http://localhost:3000/api/v1/admin/users/test-user
+Header: Authorization: Bearer <admin_token>
+
+Response (Expected: 403 Forbidden):
+{"success":false,"error":{"message":"Super admin access required","code":"SUPER_REQUIRED"}}
+
+=== Testing Token Revocation After Logout ===
+
+Request:
+GET http://localhost:3000/api/v1/protected
+Header: Authorization: Bearer <revoked_token>
+
+Response (Expected: 401 Unauthorized - Token Revoked):
+{"success":false,"error":{"message":"Access token required","code":"MISSING_TOKEN"}}
+
+=== Testing Invalid Token ===
+
+Request:
+GET http://localhost:3000/api/v1/protected
+Header: Authorization: Bearer invalid.token.here
+
+Response (Expected: 401 Unauthorized):
+{"success":false,"error":{"message":"Invalid or expired token","code":"INVALID_TOKEN"}}
+
+=== Testing Rate Limiting ===
+
+Making 6 failed login attempts to trigger rate limit...
+
+Attempt 1:
+{"success":false,"error":{"message":"Invalid email or password","code":"INVALID_CREDENTIALS"}}
+
+Attempt 2:
+{"success":false,"error":{"message":"Invalid email or password","code":"INVALID_CREDENTIALS"}}
+
+Attempt 3:
+{"success":false,"error":{"message":"Invalid email or password","code":"INVALID_CREDENTIALS"}}
+
+Attempt 4:
+{"success":false,"error":{"message":"Invalid email or password","code":"INVALID_CREDENTIALS"}}
+
+Attempt 5:
+{"success":false,"error":{"message":"Invalid email or password","code":"INVALID_CREDENTIALS"}}
+
+Attempt 6:
+{"success":false,"error":{"message":"Too many login attempts. Please try again in 60 minutes.","code":"RATE_LIMITED","retryAfter":3600}}
+
+Expected: Last attempt should show rate limit error (429)

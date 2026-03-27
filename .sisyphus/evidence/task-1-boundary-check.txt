@@ -1,0 +1,167 @@
+================================================================================
+TASK 1 EVIDENCE: APP BOUNDARY CHECK
+================================================================================
+Task: Monorepo topology, app boundaries, and engineering standards
+Date: 2026-03-27
+Status: COMPLETED
+
+================================================================================
+BOUNDARY SEPARATION ANALYSIS
+================================================================================
+
+1. USER vs ADMIN SURFACE SEPARATION
+   ─────────────────────────────────
+   
+   Status: ENFORCED ✓
+   
+   Implementation:
+   - User Interface: apps/pwa
+   - Admin Interface: apps/admin
+   - Separate applications with independent deployment
+   
+   API Boundaries:
+   - User API: /api/v1/* (any authenticated user)
+   - Admin API: /api/v1/admin/* (admin/super role required)
+   
+   Physical Separation:
+   - Different directories: apps/pwa/ vs apps/admin/
+   - Different package.json files
+   - Different build configurations
+   - Different CORS origins (documented in ENGINEERING.md)
+
+2. APPS vs PACKAGES SEPARATION
+   ────────────────────────────
+   
+   Status: ENFORCED ✓
+   
+   Apps/ (Deployable Applications):
+   - apps/backend: API server (deployable)
+   - apps/pwa: PWA application (deployable)
+   - apps/admin: Admin console (deployable)
+   
+   Packages/ (Shared Libraries):
+   - packages/shared: Utilities, constants (imported)
+   - packages/contracts: Schemas, types (imported)
+   
+   Dependency Direction:
+   Apps → Packages (apps depend on packages)
+   Packages → ∅ (packages have no internal deps)
+
+3. NATIVE MOBILE EXCLUSION
+   ────────────────────────
+   
+   Status: VERIFIED ✓
+   
+   Excluded Directories (NOT created):
+   - apps/ios/
+   - apps/android/
+   - apps/react-native/
+   - apps/flutter/
+   
+   PWA Strategy:
+   - Only apps/pwa/ created
+   - vite-plugin-pwa configured in package.json
+   - Documented in ENGINEERING.md as architecture decision
+
+================================================================================
+API BOUNDARY DOCUMENTATION
+================================================================================
+
+User API Surface (from ENGINEERING.md):
+──────────────────────────────────────
+Base Path: /api/v1/
+
+POST   /auth/login              (No auth)
+POST   /auth/register           (No auth)
+GET    /characters              (Auth required)
+GET    /characters/:id          (Auth required)
+POST   /chat/:characterId       (Auth required)
+GET    /chat/:sessionId/stream  (Auth required - SSE)
+POST   /chat/:sessionId/message (Auth required)
+GET    /chat/:sessionId/history (Auth required)
+GET    /user/profile            (Auth required)
+PUT    /user/profile            (Auth required)
+
+Admin API Surface (from ENGINEERING.md):
+────────────────────────────────────────
+Base Path: /api/v1/admin/
+
+POST   /auth/login              (No auth)
+GET    /dashboard/stats         (Admin role)
+GET    /users                   (Admin role)
+GET    /users/:id               (Admin role)
+PUT    /users/:id               (Admin role)
+DELETE /users/:id               (Super role)
+GET    /characters              (Admin role)
+POST   /characters              (Admin role)
+PUT    /characters/:id          (Admin role)
+DELETE /characters/:id          (Admin role)
+GET    /audit-logs              (Super role)
+
+Boundary Enforcement Points:
+- URL path prefix (/api/v1/admin/)
+- JWT role claims (admin, super)
+- CORS origin restrictions
+- Middleware role validation
+
+================================================================================
+WORKSPACE DEPENDENCY BOUNDARIES
+================================================================================
+
+Dependency Graph:
+─────────────────
+                ┌─────────────┐
+                │   contracts │
+                └──────┬──────┘
+                       │
+       ┌───────────────┼───────────────┐
+       │               │               │
+       ▼               ▼               ▼
+┌─────────────┐ ┌─────────────┐ ┌─────────────┐
+│   backend   │ │     pwa     │ │    admin    │
+└─────────────┘ └─────────────┘ └─────────────┘
+       │               │               │
+       └───────────────┼───────────────┘
+                       │
+                ┌──────▼──────┐
+                │    shared   │
+                └─────────────┘
+
+Import Rules:
+- Apps import from packages: workspace:*
+- Packages don't import from apps
+- No circular dependencies
+- contracts has no workspace dependencies (leaf)
+
+================================================================================
+VERIFICATION CHECKLIST
+================================================================================
+
+Boundary Checks:
+[✓] Admin and user surfaces are separate apps
+[✓] No native mobile directories exist
+[✓] apps/ and packages/ are clearly separated
+[✓] API boundaries documented with auth requirements
+[✓] CORS origins documented per-app
+[✓] Workspace dependencies flow correctly (apps → packages)
+[✓] Role-based access control defined
+
+================================================================================
+CONFORMANCE TO PLAN GUARDRAILS
+================================================================================
+
+Plan Guardrail: "NO native-mobile code (PWA/H5 only)"
+Status: CONFORMANT ✓
+Evidence: Only apps/pwa exists, no iOS/Android directories
+
+Plan Guardrail: "NO mixing admin/user surfaces"
+Status: CONFORMANT ✓
+Evidence: apps/admin and apps/pwa are separate with distinct API boundaries
+
+Plan Guardrail: "TDD mandatory"
+Status: DOCUMENTED ✓
+Evidence: ENGINEERING.md TDD section with workflow and coverage requirements
+
+================================================================================
+END OF BOUNDARY CHECK
+================================================================================

@@ -1,0 +1,2963 @@
+openapi: 3.1.0
+info:
+  title: Virtual Character Chat Platform API
+  description: |
+    Multi-tenant virtual character chat platform with JWT authentication, 
+    SSE streaming chat, admin governance, and privacy controls.
+    
+    ## API Namespaces
+    - `/api/v1/auth` - Authentication (login, refresh, logout)
+    - `/api/v1/tenants` - Tenant management
+    - `/api/v1/characters` - Character CRUD with personas
+    - `/api/v1/chat` - Chat sessions with SSE streaming
+    - `/api/v1/memory` - Memory retrieval and review
+    - `/api/v1/emotion` - Emotion policy configuration
+    - `/api/v1/admin` - Admin governance
+    - `/api/v1/audit` - Audit log access
+    - `/api/v1/privacy` - Export and deletion requests
+    
+    ## SSE Streaming
+    Chat streaming uses Server-Sent Events (SSE) with event types:
+    - `start` - Session started
+    - `token` - Individual LLM token
+    - `complete` - Stream completed
+    - `error` - Error occurred
+  version: 1.0.0
+  contact:
+    name: API Support
+    email: api@virtualcharacters.example.com
+  license:
+    name: MIT
+    identifier: MIT
+
+servers:
+  - url: https://api.virtualcharacters.example.com
+    description: Production server
+  - url: https://staging-api.virtualcharacters.example.com
+    description: Staging server
+  - url: http://localhost:3000
+    description: Local development
+
+security:
+  - BearerAuth: []
+
+tags:
+  - name: Auth
+    description: Authentication and session management
+  - name: Tenants
+    description: Multi-tenant organization management
+  - name: Characters
+    description: Virtual character CRUD and versioning
+  - name: Chat
+    description: Chat sessions with SSE streaming
+  - name: Memory
+    description: Memory retrieval and review
+  - name: Emotion
+    description: Emotion policy and configuration
+  - name: Admin
+    description: Administrative governance endpoints
+  - name: Audit
+    description: Audit log access and management
+  - name: Privacy
+    description: GDPR/privacy export and deletion
+
+paths:
+  # ============================================================================
+  # AUTH DOMAIN
+  # ============================================================================
+  /api/v1/auth/login:
+    post:
+      tags: [Auth]
+      summary: Authenticate user
+      description: Login with email/password or OAuth provider
+      security: []
+      operationId: authLogin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+            examples:
+              password:
+                summary: Password login
+                value:
+                  email: "user@example.com"
+                  password: "securePassword123"
+                  provider: "password"
+              oauth:
+                summary: OAuth login
+                value:
+                  provider: "google"
+                  code: "oauth_authorization_code"
+      responses:
+        '200':
+          description: Authentication successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '429':
+          $ref: '#/components/responses/RateLimitError'
+
+  /api/v1/auth/refresh:
+    post:
+      tags: [Auth]
+      summary: Refresh access token
+      description: Exchange refresh token for new access token
+      security: []
+      operationId: authRefresh
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshRequest'
+      responses:
+        '200':
+          description: Token refreshed successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+  /api/v1/auth/logout:
+    post:
+      tags: [Auth]
+      summary: Logout user
+      description: Invalidate current session and refresh token
+      operationId: authLogout
+      responses:
+        '204':
+          description: Logout successful
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+  /api/v1/auth/me:
+    get:
+      tags: [Auth]
+      summary: Get current user
+      description: Retrieve authenticated user profile
+      operationId: authGetMe
+      responses:
+        '200':
+          description: User profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+  # ============================================================================
+  # TENANTS DOMAIN
+  # ============================================================================
+  /api/v1/tenants:
+    get:
+      tags: [Tenants]
+      summary: List tenants
+      description: List all tenants for the authenticated user
+      operationId: listTenants
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/LimitParam'
+      responses:
+        '200':
+          description: List of tenants
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TenantListResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+
+    post:
+      tags: [Tenants]
+      summary: Create tenant
+      description: Create a new tenant organization
+      operationId: createTenant
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTenantRequest'
+      responses:
+        '201':
+          description: Tenant created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tenant'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+
+  /api/v1/tenants/{tenantId}:
+    get:
+      tags: [Tenants]
+      summary: Get tenant
+      description: Retrieve tenant details
+      operationId: getTenant
+      parameters:
+        - $ref: '#/components/parameters/TenantIdParam'
+      responses:
+        '200':
+          description: Tenant details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tenant'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+
+    patch:
+      tags: [Tenants]
+      summary: Update tenant
+      description: Update tenant settings
+      operationId: updateTenant
+      parameters:
+        - $ref: '#/components/parameters/TenantIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateTenantRequest'
+      responses:
+        '200':
+          description: Tenant updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tenant'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+
+    delete:
+      tags: [Tenants]
+      summary: Delete tenant
+      description: Delete tenant and all associated data
+      operationId: deleteTenant
+      parameters:
+        - $ref: '#/components/parameters/TenantIdParam'
+      responses:
+        '204':
+          description: Tenant deleted
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+
+  /api/v1/tenants/{tenantId}/users:
+    get:
+      tags: [Tenants]
+      summary: List tenant users
+      description: List users in the tenant
+      operationId: listTenantUsers
+      parameters:
+        - $ref: '#/components/parameters/TenantIdParam'
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/LimitParam'
+      responses:
+        '200':
+          description: List of users
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserListResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+
+  # ============================================================================
+  # CHARACTERS DOMAIN
+  # ============================================================================
+  /api/v1/characters:
+    get:
+      tags: [Characters]
+      summary: List characters
+      description: List all characters in the tenant
+      operationId: listCharacters
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/LimitParam'
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [draft, active, archived]
+        - name: search
+          in: query
+          schema:
+            type: string
+          description: Search by name or description
+      responses:
+        '200':
+          description: List of characters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CharacterListResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+
+    post:
+      tags: [Characters]
+      summary: Create character
+      description: Create a new virtual character
+      operationId: createCharacter
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCharacterRequest'
+      responses:
+        '201':
+          description: Character created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Character'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+
+  /api/v1/characters/{characterId}:
+    get:
+      tags: [Characters]
+      summary: Get character
+      description: Retrieve character details
+      operationId: getCharacter
+      parameters:
+        - $ref: '#/components/parameters/CharacterIdParam'
+      responses:
+        '200':
+          description: Character details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Character'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+
+    patch:
+      tags: [Characters]
+      summary: Update character
+      description: Update character persona and settings
+      operationId: updateCharacter
+      parameters:
+        - $ref: '#/components/parameters/CharacterIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateCharacterRequest'
+      responses:
+        '200':
+          description: Character updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Character'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+
+    delete:
+      tags: [Characters]
+      summary: Delete character
+      description: Delete character and associated data
+      operationId: deleteCharacter
+      parameters:
+        - $ref: '#/components/parameters/CharacterIdParam'
+      responses:
+        '204':
+          description: Character deleted
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+
+  /api/v1/characters/{characterId}/versions:
+    get:
+      tags: [Characters]
+      summary: List character versions
+      description: Get version history of the character
+      operationId: listCharacterVersions
+      parameters:
+        - $ref: '#/components/parameters/CharacterIdParam'
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/LimitParam'
+      responses:
+        '200':
+          description: List of versions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CharacterVersionListResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+
+  /api/v1/characters/{characterId}/versions/{versionId}/restore:
+    post:
+      tags: [Characters]
+      summary: Restore character version
+      description: Restore character to a previous version
+      operationId: restoreCharacterVersion
+      parameters:
+        - $ref: '#/components/parameters/CharacterIdParam'
+        - $ref: '#/components/parameters/VersionIdParam'
+      responses:
+        '200':
+          description: Character restored
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Character'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+
+  /api/v1/characters/{characterId}/clone:
+    post:
+      tags: [Characters]
+      summary: Clone character
+      description: Create a copy of an existing character
+      operationId: cloneCharacter
+      parameters:
+        - $ref: '#/components/parameters/CharacterIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  description: New name for the cloned character
+      responses:
+        '201':
+          description: Character cloned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Character'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+
+  # ============================================================================
+  # CHAT DOMAIN
+  # ============================================================================
+  /api/v1/chat/sessions:
+    get:
+      tags: [Chat]
+      summary: List chat sessions
+      description: List chat sessions for current user
+      operationId: listChatSessions
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/LimitParam'
+        - name: characterId
+          in: query
+          schema:
+            type: string
+            format: uuid
+          description: Filter by character
+      responses:
+        '200':
+          description: List of chat sessions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatSessionListResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+    post:
+      tags: [Chat]
+      summary: Create chat session
+      description: Start a new chat session with a character
+      operationId: createChatSession
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateChatSessionRequest'
+      responses:
+        '201':
+          description: Session created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatSession'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+
+  /api/v1/chat/sessions/{sessionId}:
+    get:
+      tags: [Chat]
+      summary: Get chat session
+      description: Retrieve chat session details
+      operationId: getChatSession
+      parameters:
+        - $ref: '#/components/parameters/SessionIdParam'
+      responses:
+        '200':
+          description: Session details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatSession'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+
+    delete:
+      tags: [Chat]
+      summary: Delete chat session
+      description: Delete chat session and all messages
+      operationId: deleteChatSession
+      parameters:
+        - $ref: '#/components/parameters/SessionIdParam'
+      responses:
+        '204':
+          description: Session deleted
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+
+  /api/v1/chat/sessions/{sessionId}/messages:
+    get:
+      tags: [Chat]
+      summary: Get message history
+      description: Retrieve paginated message history
+      operationId: getMessageHistory
+      parameters:
+        - $ref: '#/components/parameters/SessionIdParam'
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/LimitParam'
+        - name: before
+          in: query
+          schema:
+            type: string
+            format: date-time
+          description: Messages before this timestamp
+      responses:
+        '200':
+          description: Message history
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageListResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+
+  /api/v1/chat/sessions/{sessionId}/stream:
+    post:
+      tags: [Chat]
+      summary: Stream chat response
+      description: |
+        Send a message and receive streaming response via SSE.
+        
+        The response uses Server-Sent Events (SSE) format with the following event types:
+        - `start`: Session initialization complete
+        - `token`: Individual LLM token/fragment
+        - `complete`: Stream completed with metadata
+        - `error`: Error occurred during streaming
+        
+        Connect with `Accept: text/event-stream` header.
+      operationId: streamChat
+      parameters:
+        - $ref: '#/components/parameters/SessionIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatMessageRequest'
+            examples:
+              simple:
+                summary: Simple message
+                value:
+                  message: "Hello, how are you?"
+              with_context:
+                summary: Message with context
+                value:
+                  message: "Tell me more about that"
+                  context:
+                    useMemory: true
+                    emotionOverride: "excited"
+      responses:
+        '200':
+          description: SSE stream of chat events
+          content:
+            text/event-stream:
+              schema:
+                $ref: '#/components/schemas/SSEStream'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '429':
+          $ref: '#/components/responses/RateLimitError'
+
+  /api/v1/chat/sessions/{sessionId}/regenerate:
+    post:
+      tags: [Chat]
+      summary: Regenerate last response
+      description: Request LLM to regenerate the last assistant message
+      operationId: regenerateResponse
+      parameters:
+        - $ref: '#/components/parameters/SessionIdParam'
+      responses:
+        '200':
+          description: SSE stream with regenerated response
+          content:
+            text/event-stream:
+              schema:
+                $ref: '#/components/schemas/SSEStream'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+
+  /api/v1/chat/sessions/{sessionId}/feedback:
+    post:
+      tags: [Chat]
+      summary: Submit message feedback
+      description: Provide feedback on an assistant message
+      operationId: submitFeedback
+      parameters:
+        - $ref: '#/components/parameters/SessionIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MessageFeedbackRequest'
+      responses:
+        '204':
+          description: Feedback recorded
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+
+  # ============================================================================
+  # MEMORY DOMAIN
+  # ============================================================================
+  /api/v1/memory/retrieve:
+    post:
+      tags: [Memory]
+      summary: Retrieve relevant memories
+      description: Query memory system for contextually relevant information
+      operationId: retrieveMemories
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MemoryRetrieveRequest'
+      responses:
+        '200':
+          description: Retrieved memories
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemoryRetrieveResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+  /api/v1/memory/review:
+    get:
+      tags: [Memory]
+      summary: List memories for review
+      description: Get memories pending human review
+      operationId: listMemoriesForReview
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/LimitParam'
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending, approved, rejected]
+      responses:
+        '200':
+          description: List of memories for review
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemoryReviewListResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+
+  /api/v1/memory/{memoryId}/review:
+    post:
+      tags: [Memory]
+      summary: Review memory
+      description: Approve or reject a memory entry
+      operationId: reviewMemory
+      parameters:
+        - $ref: '#/components/parameters/MemoryIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MemoryReviewRequest'
+      responses:
+        '200':
+          description: Memory reviewed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Memory'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+
+  /api/v1/memory/{memoryId}:
+    delete:
+      tags: [Memory]
+      summary: Delete memory
+      description: Delete a specific memory entry
+      operationId: deleteMemory
+      parameters:
+        - $ref: '#/components/parameters/MemoryIdParam'
+      responses:
+        '204':
+          description: Memory deleted
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+
+  # ============================================================================
+  # EMOTION DOMAIN
+  # ============================================================================
+  /api/v1/emotion/policies:
+    get:
+      tags: [Emotion]
+      summary: List emotion policies
+      description: Get all emotion policies for the tenant
+      operationId: listEmotionPolicies
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/LimitParam'
+      responses:
+        '200':
+          description: List of emotion policies
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmotionPolicyListResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+
+    post:
+      tags: [Emotion]
+      summary: Create emotion policy
+      description: Create a new emotion policy
+      operationId: createEmotionPolicy
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateEmotionPolicyRequest'
+      responses:
+        '201':
+          description: Policy created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmotionPolicy'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+
+  /api/v1/emotion/policies/{policyId}:
+    get:
+      tags: [Emotion]
+      summary: Get emotion policy
+      description: Retrieve emotion policy details
+      operationId: getEmotionPolicy
+      parameters:
+        - $ref: '#/components/parameters/PolicyIdParam'
+      responses:
+        '200':
+          description: Policy details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmotionPolicy'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+
+    patch:
+      tags: [Emotion]
+      summary: Update emotion policy
+      description: Update emotion policy configuration
+      operationId: updateEmotionPolicy
+      parameters:
+        - $ref: '#/components/parameters/PolicyIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateEmotionPolicyRequest'
+      responses:
+        '200':
+          description: Policy updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmotionPolicy'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+
+    delete:
+      tags: [Emotion]
+      summary: Delete emotion policy
+      description: Delete emotion policy
+      operationId: deleteEmotionPolicy
+      parameters:
+        - $ref: '#/components/parameters/PolicyIdParam'
+      responses:
+        '204':
+          description: Policy deleted
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+
+  /api/v1/emotion/analyze:
+    post:
+      tags: [Emotion]
+      summary: Analyze text emotion
+      description: Analyze emotional content of text
+      operationId: analyzeEmotion
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmotionAnalyzeRequest'
+      responses:
+        '200':
+          description: Emotion analysis result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmotionAnalysis'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+  # ============================================================================
+  # ADMIN DOMAIN
+  # ============================================================================
+  /api/v1/admin/users:
+    get:
+      tags: [Admin]
+      summary: List all users
+      description: Admin endpoint to list all users across tenants
+      operationId: adminListUsers
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/LimitParam'
+        - name: tenantId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [active, suspended, deactivated]
+      responses:
+        '200':
+          description: List of users
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserListResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+
+  /api/v1/admin/users/{userId}:
+    get:
+      tags: [Admin]
+      summary: Get user details
+      description: Get detailed user information
+      operationId: adminGetUser
+      parameters:
+        - $ref: '#/components/parameters/UserIdParam'
+      responses:
+        '200':
+          description: User details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserDetail'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+
+    patch:
+      tags: [Admin]
+      summary: Update user
+      description: Update user status or role
+      operationId: adminUpdateUser
+      parameters:
+        - $ref: '#/components/parameters/UserIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminUpdateUserRequest'
+      responses:
+        '200':
+          description: User updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserDetail'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+
+  /api/v1/admin/users/{userId}/suspend:
+    post:
+      tags: [Admin]
+      summary: Suspend user
+      description: Suspend a user account
+      operationId: adminSuspendUser
+      parameters:
+        - $ref: '#/components/parameters/UserIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SuspendUserRequest'
+      responses:
+        '200':
+          description: User suspended
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserDetail'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+
+  /api/v1/admin/tenants:
+    get:
+      tags: [Admin]
+      summary: List all tenants
+      description: Admin endpoint to list all tenants
+      operationId: adminListTenants
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/LimitParam'
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [active, suspended, pending_deletion]
+      responses:
+        '200':
+          description: List of tenants
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminTenantListResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+
+  /api/v1/admin/tenants/{tenantId}/suspend:
+    post:
+      tags: [Admin]
+      summary: Suspend tenant
+      description: Suspend an entire tenant organization
+      operationId: adminSuspendTenant
+      parameters:
+        - $ref: '#/components/parameters/TenantIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SuspendTenantRequest'
+      responses:
+        '200':
+          description: Tenant suspended
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tenant'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+
+  /api/v1/admin/system/stats:
+    get:
+      tags: [Admin]
+      summary: Get system statistics
+      description: Get platform-wide statistics
+      operationId: adminGetSystemStats
+      responses:
+        '200':
+          description: System statistics
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SystemStats'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+
+  /api/v1/admin/system/health:
+    get:
+      tags: [Admin]
+      summary: System health check
+      description: Get detailed health status of all services
+      operationId: adminGetHealth
+      responses:
+        '200':
+          description: Health status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SystemHealth'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+
+  /api/v1/admin/announcements:
+    post:
+      tags: [Admin]
+      summary: Create announcement
+      description: Create a system-wide announcement
+      operationId: adminCreateAnnouncement
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAnnouncementRequest'
+      responses:
+        '201':
+          description: Announcement created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Announcement'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+
+  # ============================================================================
+  # AUDIT DOMAIN
+  # ============================================================================
+  /api/v1/audit/logs:
+    get:
+      tags: [Audit]
+      summary: Query audit logs
+      description: Query audit logs with filters
+      operationId: queryAuditLogs
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/LimitParam'
+        - name: userId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: tenantId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: action
+          in: query
+          schema:
+            type: string
+            enum: [CREATE, READ, UPDATE, DELETE, LOGIN, LOGOUT, EXPORT, DELETE_DATA]
+        - name: resource
+          in: query
+          schema:
+            type: string
+            enum: [user, tenant, character, chat_session, memory, emotion_policy]
+        - name: from
+          in: query
+          schema:
+            type: string
+            format: date-time
+        - name: to
+          in: query
+          schema:
+            type: string
+            format: date-time
+      responses:
+        '200':
+          description: Audit log entries
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditLogListResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+
+  /api/v1/audit/export:
+    post:
+      tags: [Audit]
+      summary: Export audit logs
+      description: Export audit logs to downloadable format
+      operationId: exportAuditLogs
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuditExportRequest'
+      responses:
+        '202':
+          description: Export job started
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExportJob'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+
+  # ============================================================================
+  # PRIVACY DOMAIN
+  # ============================================================================
+  /api/v1/privacy/export:
+    post:
+      tags: [Privacy]
+      summary: Request data export
+      description: Request GDPR-style data export for current user
+      operationId: requestDataExport
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DataExportRequest'
+      responses:
+        '202':
+          description: Export request accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExportJob'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '429':
+          $ref: '#/components/responses/RateLimitError'
+
+  /api/v1/privacy/export/{exportId}/download:
+    get:
+      tags: [Privacy]
+      summary: Download export
+      description: Download completed data export
+      operationId: downloadExport
+      parameters:
+        - name: exportId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Export file
+          content:
+            application/zip:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '410':
+          description: Export expired
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/v1/privacy/delete:
+    post:
+      tags: [Privacy]
+      summary: Request data deletion
+      description: Request deletion of user data (right to be forgotten)
+      operationId: requestDataDeletion
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DataDeletionRequest'
+      responses:
+        '202':
+          description: Deletion request accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeletionJob'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+  /api/v1/privacy/delete/{deletionId}/status:
+    get:
+      tags: [Privacy]
+      summary: Get deletion status
+      description: Check status of deletion request
+      operationId: getDeletionStatus
+      parameters:
+        - name: deletionId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Deletion status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeletionJob'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+
+  /api/v1/privacy/consent:
+    get:
+      tags: [Privacy]
+      summary: Get consent preferences
+      description: Retrieve user's privacy consent preferences
+      operationId: getConsentPreferences
+      responses:
+        '200':
+          description: Consent preferences
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConsentPreferences'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+    put:
+      tags: [Privacy]
+      summary: Update consent preferences
+      description: Update user's privacy consent preferences
+      operationId: updateConsentPreferences
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateConsentRequest'
+      responses:
+        '200':
+          description: Consent updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConsentPreferences'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+components:
+  # ============================================================================
+  # SECURITY SCHEMES
+  # ============================================================================
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT access token obtained from /auth/login
+
+  # ============================================================================
+  # PARAMETERS
+  # ============================================================================
+  parameters:
+    PageParam:
+      name: page
+      in: query
+      description: Page number (1-based)
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+
+    LimitParam:
+      name: limit
+      in: query
+      description: Items per page
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+
+    TenantIdParam:
+      name: tenantId
+      in: path
+      required: true
+      description: Tenant UUID
+      schema:
+        type: string
+        format: uuid
+
+    CharacterIdParam:
+      name: characterId
+      in: path
+      required: true
+      description: Character UUID
+      schema:
+        type: string
+        format: uuid
+
+    VersionIdParam:
+      name: versionId
+      in: path
+      required: true
+      description: Version UUID
+      schema:
+        type: string
+        format: uuid
+
+    SessionIdParam:
+      name: sessionId
+      in: path
+      required: true
+      description: Chat session UUID
+      schema:
+        type: string
+        format: uuid
+
+    MemoryIdParam:
+      name: memoryId
+      in: path
+      required: true
+      description: Memory UUID
+      schema:
+        type: string
+        format: uuid
+
+    PolicyIdParam:
+      name: policyId
+      in: path
+      required: true
+      description: Emotion policy UUID
+      schema:
+        type: string
+        format: uuid
+
+    UserIdParam:
+      name: userId
+      in: path
+      required: true
+      description: User UUID
+      schema:
+        type: string
+        format: uuid
+
+  # ============================================================================
+  # RESPONSES
+  # ============================================================================
+  responses:
+    UnauthorizedError:
+      description: Authentication required or invalid
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            missingToken:
+              summary: Missing token
+              value:
+                code: "AUTH_MISSING_TOKEN"
+                status: 401
+                message: "Authentication token is required"
+                remediation: "Include a valid Bearer token in the Authorization header"
+            invalidToken:
+              summary: Invalid token
+              value:
+                code: "AUTH_INVALID_TOKEN"
+                status: 401
+                message: "The provided authentication token is invalid or expired"
+                remediation: "Refresh your token using /auth/refresh endpoint"
+
+    ForbiddenError:
+      description: Insufficient permissions
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            insufficientRole:
+              summary: Insufficient role
+              value:
+                code: "AUTH_INSUFFICIENT_PERMISSIONS"
+                status: 403
+                message: "You do not have permission to perform this action"
+                remediation: "Contact your administrator to request appropriate permissions"
+            tenantAccessDenied:
+              summary: Tenant access denied
+              value:
+                code: "TENANT_ACCESS_DENIED"
+                status: 403
+                message: "You do not have access to this tenant"
+                remediation: "Ensure you are a member of the requested tenant"
+
+    NotFoundError:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            characterNotFound:
+              summary: Character not found
+              value:
+                code: "CHARACTER_NOT_FOUND"
+                status: 404
+                message: "The requested character was not found"
+                remediation: "Verify the character ID and ensure it exists in your tenant"
+
+    ValidationError:
+      description: Validation error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ValidationError'
+
+    RateLimitError:
+      description: Rate limit exceeded
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            rateLimitExceeded:
+              summary: Rate limit exceeded
+              value:
+                code: "RATE_LIMIT_EXCEEDED"
+                status: 429
+                message: "You have exceeded the rate limit"
+                remediation: "Wait before retrying. Check X-RateLimit-Reset header for retry time"
+
+  # ============================================================================
+  # SCHEMAS
+  # ============================================================================
+  schemas:
+    # ==========================================================================
+    # BASE SCHEMAS
+    # ==========================================================================
+    Error:
+      type: object
+      required: [code, status, message]
+      properties:
+        code:
+          type: string
+          description: Machine-readable error code
+          example: "AUTH_INVALID_CREDENTIALS"
+        status:
+          type: integer
+          description: HTTP status code
+          example: 401
+        message:
+          type: string
+          description: Human-readable error message
+          example: "Invalid username or password"
+        remediation:
+          type: string
+          description: Actionable guidance to resolve the error
+          example: "Check your credentials and try again"
+        details:
+          type: object
+          description: Additional error context
+          additionalProperties: true
+
+    ValidationError:
+      allOf:
+        - $ref: '#/components/schemas/Error'
+        - type: object
+          properties:
+            errors:
+              type: array
+              items:
+                type: object
+                properties:
+                  field:
+                    type: string
+                  message:
+                    type: string
+                  code:
+                    type: string
+
+    Pagination:
+      type: object
+      properties:
+        page:
+          type: integer
+        limit:
+          type: integer
+        total:
+          type: integer
+        totalPages:
+          type: integer
+        hasNext:
+          type: boolean
+        hasPrev:
+          type: boolean
+
+    Timestamps:
+      type: object
+      properties:
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    # ==========================================================================
+    # AUTH SCHEMAS
+    # ==========================================================================
+    LoginRequest:
+      type: object
+      required: [provider]
+      properties:
+        provider:
+          type: string
+          enum: [password, google, github, microsoft]
+          description: Authentication provider
+        email:
+          type: string
+          format: email
+          description: Required for password provider
+        password:
+          type: string
+          format: password
+          description: Required for password provider
+        code:
+          type: string
+          description: OAuth authorization code (for OAuth providers)
+        redirectUri:
+          type: string
+          format: uri
+          description: OAuth redirect URI
+
+    RefreshRequest:
+      type: object
+      required: [refreshToken]
+      properties:
+        refreshToken:
+          type: string
+          description: Refresh token obtained from login
+
+    TokenResponse:
+      type: object
+      required: [accessToken, refreshToken, tokenType, expiresIn]
+      properties:
+        accessToken:
+          type: string
+          description: JWT access token
+        refreshToken:
+          type: string
+          description: Refresh token for getting new access tokens
+        tokenType:
+          type: string
+          enum: [Bearer]
+          example: "Bearer"
+        expiresIn:
+          type: integer
+          description: Access token expiration time in seconds
+          example: 3600
+        user:
+          $ref: '#/components/schemas/User'
+
+    User:
+      type: object
+      required: [id, email, status]
+      allOf:
+        - $ref: '#/components/schemas/Timestamps'
+        - type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+            email:
+              type: string
+              format: email
+            name:
+              type: string
+            avatar:
+              type: string
+              format: uri
+            status:
+              type: string
+              enum: [active, suspended, deactivated]
+            role:
+              type: string
+              enum: [user, admin, super_admin]
+            tenants:
+              type: array
+              items:
+                $ref: '#/components/schemas/TenantMembership'
+
+    TenantMembership:
+      type: object
+      properties:
+        tenantId:
+          type: string
+          format: uuid
+        tenantName:
+          type: string
+        role:
+          type: string
+          enum: [owner, admin, member]
+
+    UserListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/User'
+        pagination:
+          $ref: '#/components/schemas/Pagination'
+
+    # ==========================================================================
+    # TENANT SCHEMAS
+    # ==========================================================================
+    Tenant:
+      type: object
+      required: [id, name, status]
+      allOf:
+        - $ref: '#/components/schemas/Timestamps'
+        - type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+            name:
+              type: string
+            description:
+              type: string
+            status:
+              type: string
+              enum: [active, suspended, pending_deletion]
+            settings:
+              $ref: '#/components/schemas/TenantSettings'
+            limits:
+              $ref: '#/components/schemas/TenantLimits'
+
+    TenantSettings:
+      type: object
+      properties:
+        defaultLanguage:
+          type: string
+          default: "en"
+        allowPublicCharacters:
+          type: boolean
+          default: false
+        requireMemoryReview:
+          type: boolean
+          default: true
+        retentionDays:
+          type: integer
+          default: 365
+
+    TenantLimits:
+      type: object
+      properties:
+        maxCharacters:
+          type: integer
+          default: 100
+        maxUsers:
+          type: integer
+          default: 50
+        maxChatSessionsPerUser:
+          type: integer
+          default: 50
+        maxMemoryEntries:
+          type: integer
+          default: 10000
+
+    CreateTenantRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        description:
+          type: string
+          maxLength: 500
+
+    UpdateTenantRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        description:
+          type: string
+          maxLength: 500
+        settings:
+          $ref: '#/components/schemas/TenantSettings'
+
+    TenantListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Tenant'
+        pagination:
+          $ref: '#/components/schemas/Pagination'
+
+    # ==========================================================================
+    # CHARACTER SCHEMAS
+    # ==========================================================================
+    Character:
+      type: object
+      required: [id, name, status]
+      allOf:
+        - $ref: '#/components/schemas/Timestamps'
+        - type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+            tenantId:
+              type: string
+              format: uuid
+            name:
+              type: string
+            description:
+              type: string
+            avatar:
+              type: string
+              format: uri
+            status:
+              type: string
+              enum: [draft, active, archived]
+            persona:
+              $ref: '#/components/schemas/CharacterPersona'
+            model:
+              $ref: '#/components/schemas/ModelConfig'
+            memory:
+              $ref: '#/components/schemas/MemoryConfig'
+            emotion:
+              $ref: '#/components/schemas/CharacterEmotionConfig'
+            version:
+              type: integer
+            createdBy:
+              type: string
+              format: uuid
+
+    CharacterPersona:
+      type: object
+      properties:
+        name:
+          type: string
+          description: Display name for the character
+        backstory:
+          type: string
+          description: Character backstory and context
+        personality:
+          type: string
+          description: Personality traits and behaviors
+        speakingStyle:
+          type: string
+          description: How the character speaks
+        knowledge:
+          type: string
+          description: Specific knowledge domains
+        exampleDialogs:
+          type: array
+          items:
+            type: string
+          description: Example conversations for training
+
+    ModelConfig:
+      type: object
+      properties:
+        provider:
+          type: string
+          enum: [openai, anthropic, google, custom]
+        model:
+          type: string
+          example: "gpt-4"
+        temperature:
+          type: number
+          minimum: 0
+          maximum: 2
+          default: 0.7
+        maxTokens:
+          type: integer
+          default: 2048
+        topP:
+          type: number
+          minimum: 0
+          maximum: 1
+          default: 1
+        frequencyPenalty:
+          type: number
+          minimum: -2
+          maximum: 2
+          default: 0
+        presencePenalty:
+          type: number
+          minimum: -2
+          maximum: 2
+          default: 0
+
+    MemoryConfig:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+          default: true
+        retrievalCount:
+          type: integer
+          default: 5
+        contextWindow:
+          type: integer
+          default: 10
+        decayFactor:
+          type: number
+          default: 0.95
+
+    CharacterEmotionConfig:
+      type: object
+      properties:
+        policyId:
+          type: string
+          format: uuid
+        defaultEmotion:
+          type: string
+        enabled:
+          type: boolean
+          default: true
+
+    CreateCharacterRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        description:
+          type: string
+          maxLength: 500
+        persona:
+          $ref: '#/components/schemas/CharacterPersona'
+        model:
+          $ref: '#/components/schemas/ModelConfig'
+        memory:
+          $ref: '#/components/schemas/MemoryConfig'
+        emotion:
+          $ref: '#/components/schemas/CharacterEmotionConfig'
+
+    UpdateCharacterRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        description:
+          type: string
+          maxLength: 500
+        status:
+          type: string
+          enum: [draft, active, archived]
+        persona:
+          $ref: '#/components/schemas/CharacterPersona'
+        model:
+          $ref: '#/components/schemas/ModelConfig'
+        memory:
+          $ref: '#/components/schemas/MemoryConfig'
+        emotion:
+          $ref: '#/components/schemas/CharacterEmotionConfig'
+
+    CharacterListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Character'
+        pagination:
+          $ref: '#/components/schemas/Pagination'
+
+    CharacterVersion:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        version:
+          type: integer
+        characterId:
+          type: string
+          format: uuid
+        createdBy:
+          type: string
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+        data:
+          $ref: '#/components/schemas/Character'
+
+    CharacterVersionListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/CharacterVersion'
+        pagination:
+          $ref: '#/components/schemas/Pagination'
+
+    # ==========================================================================
+    # CHAT SCHEMAS
+    # ==========================================================================
+    ChatSession:
+      type: object
+      required: [id, characterId, status]
+      allOf:
+        - $ref: '#/components/schemas/Timestamps'
+        - type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+            tenantId:
+              type: string
+              format: uuid
+            userId:
+              type: string
+              format: uuid
+            characterId:
+              type: string
+              format: uuid
+            character:
+              type: object
+              properties:
+                id:
+                  type: string
+                  format: uuid
+                name:
+                  type: string
+                avatar:
+                  type: string
+            status:
+              type: string
+              enum: [active, paused, closed]
+            title:
+              type: string
+            messageCount:
+              type: integer
+            lastMessageAt:
+              type: string
+              format: date-time
+
+    CreateChatSessionRequest:
+      type: object
+      required: [characterId]
+      properties:
+        characterId:
+          type: string
+          format: uuid
+        title:
+          type: string
+
+    ChatSessionListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChatSession'
+        pagination:
+          $ref: '#/components/schemas/Pagination'
+
+    ChatMessage:
+      type: object
+      required: [id, role, content]
+      allOf:
+        - $ref: '#/components/schemas/Timestamps'
+        - type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+            sessionId:
+              type: string
+              format: uuid
+            role:
+              type: string
+              enum: [user, assistant, system]
+            content:
+              type: string
+            metadata:
+              type: object
+              properties:
+                tokens:
+                  type: integer
+                latencyMs:
+                  type: integer
+                model:
+                  type: string
+
+    ChatMessageRequest:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+          maxLength: 10000
+        context:
+          type: object
+          properties:
+            useMemory:
+              type: boolean
+              default: true
+            emotionOverride:
+              type: string
+            maxTokens:
+              type: integer
+            temperature:
+              type: number
+
+    MessageListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChatMessage'
+        pagination:
+          $ref: '#/components/schemas/Pagination'
+
+    MessageFeedbackRequest:
+      type: object
+      required: [messageId, rating]
+      properties:
+        messageId:
+          type: string
+          format: uuid
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+        comment:
+          type: string
+          maxLength: 1000
+
+    # ==========================================================================
+    # SSE STREAMING SCHEMAS
+    # ==========================================================================
+    SSEStream:
+      type: object
+      description: SSE event stream - each line is an event in SSE format
+      oneOf:
+        - $ref: '#/components/schemas/SSEStartEvent'
+        - $ref: '#/components/schemas/SSETokenEvent'
+        - $ref: '#/components/schemas/SSECompleteEvent'
+        - $ref: '#/components/schemas/SSEErrorEvent'
+
+    SSEStartEvent:
+      type: object
+      description: Event sent when streaming session starts
+      required: [event, data]
+      properties:
+        event:
+          type: string
+          enum: [start]
+        data:
+          type: object
+          required: [sessionId, timestamp]
+          properties:
+            sessionId:
+              type: string
+              format: uuid
+            timestamp:
+              type: string
+              format: date-time
+            model:
+              type: string
+      example:
+        event: "start"
+        data:
+          sessionId: "550e8400-e29b-41d4-a716-446655440000"
+          timestamp: "2024-01-15T10:30:00Z"
+          model: "gpt-4"
+
+    SSETokenEvent:
+      type: object
+      description: Event containing an individual token/fragment
+      required: [event, data]
+      properties:
+        event:
+          type: string
+          enum: [token]
+        data:
+          type: object
+          required: [content]
+          properties:
+            content:
+              type: string
+              description: Token content (can be partial word)
+            index:
+              type: integer
+              description: Token position in sequence
+      example:
+        event: "token"
+        data:
+          content: "Hello"
+          index: 0
+
+    SSECompleteEvent:
+      type: object
+      description: Event sent when stream completes successfully
+      required: [event, data]
+      properties:
+        event:
+          type: string
+          enum: [complete]
+        data:
+          type: object
+          required: [messageId, tokens, finishReason]
+          properties:
+            messageId:
+              type: string
+              format: uuid
+            tokens:
+              type: integer
+              description: Total tokens generated
+            finishReason:
+              type: string
+              enum: [stop, length, content_filter]
+            latencyMs:
+              type: integer
+            usage:
+              type: object
+              properties:
+                promptTokens:
+                  type: integer
+                completionTokens:
+                  type: integer
+                totalTokens:
+                  type: integer
+      example:
+        event: "complete"
+        data:
+          messageId: "550e8400-e29b-41d4-a716-446655440001"
+          tokens: 42
+          finishReason: "stop"
+          latencyMs: 1250
+          usage:
+            promptTokens: 15
+            completionTokens: 42
+            totalTokens: 57
+
+    SSEErrorEvent:
+      type: object
+      description: Event sent when an error occurs during streaming
+      required: [event, data]
+      properties:
+        event:
+          type: string
+          enum: [error]
+        data:
+          $ref: '#/components/schemas/Error'
+      example:
+        event: "error"
+        data:
+          code: "CHAT_MODEL_ERROR"
+          status: 500
+          message: "The language model encountered an error"
+          remediation: "Try again in a few moments"
+
+    # ==========================================================================
+    # MEMORY SCHEMAS
+    # ==========================================================================
+    Memory:
+      type: object
+      required: [id, content, status]
+      allOf:
+        - $ref: '#/components/schemas/Timestamps'
+        - type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+            tenantId:
+              type: string
+              format: uuid
+            characterId:
+              type: string
+              format: uuid
+            userId:
+              type: string
+              format: uuid
+            sessionId:
+              type: string
+              format: uuid
+            content:
+              type: string
+            type:
+              type: string
+              enum: [fact, preference, context, relationship]
+            status:
+              type: string
+              enum: [pending, approved, rejected]
+            confidence:
+              type: number
+              minimum: 0
+              maximum: 1
+            reviewedBy:
+              type: string
+              format: uuid
+            reviewedAt:
+              type: string
+              format: date-time
+
+    MemoryRetrieveRequest:
+      type: object
+      required: [query, characterId]
+      properties:
+        characterId:
+          type: string
+          format: uuid
+        query:
+          type: string
+          description: Search query for relevant memories
+        limit:
+          type: integer
+          default: 5
+          maximum: 20
+        minConfidence:
+          type: number
+          default: 0.7
+
+    MemoryRetrieveResponse:
+      type: object
+      properties:
+        memories:
+          type: array
+          items:
+            $ref: '#/components/schemas/Memory'
+        query:
+          type: string
+        latencyMs:
+          type: integer
+
+    MemoryReviewListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Memory'
+        pagination:
+          $ref: '#/components/schemas/Pagination'
+
+    MemoryReviewRequest:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [approved, rejected]
+        reason:
+          type: string
+          maxLength: 500
+
+    # ==========================================================================
+    # EMOTION SCHEMAS
+    # ==========================================================================
+    EmotionPolicy:
+      type: object
+      required: [id, name, emotions]
+      allOf:
+        - $ref: '#/components/schemas/Timestamps'
+        - type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+            tenantId:
+              type: string
+              format: uuid
+            name:
+              type: string
+            description:
+              type: string
+            emotions:
+              type: array
+              items:
+                $ref: '#/components/schemas/EmotionDefinition'
+            defaultEmotion:
+              type: string
+            transitions:
+              type: array
+              items:
+                $ref: '#/components/schemas/EmotionTransition'
+
+    EmotionDefinition:
+      type: object
+      required: [name, description, intensityRange]
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        intensityRange:
+          type: object
+          properties:
+            min:
+              type: number
+              default: 0
+            max:
+              type: number
+              default: 1
+        triggers:
+          type: array
+          items:
+            type: string
+        expression:
+          type: string
+          description: How this emotion is expressed
+
+    EmotionTransition:
+      type: object
+      properties:
+        from:
+          type: string
+        to:
+          type: string
+        conditions:
+          type: array
+          items:
+            type: string
+
+    CreateEmotionPolicyRequest:
+      type: object
+      required: [name, emotions]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        description:
+          type: string
+          maxLength: 500
+        emotions:
+          type: array
+          items:
+            $ref: '#/components/schemas/EmotionDefinition'
+        defaultEmotion:
+          type: string
+
+    UpdateEmotionPolicyRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        description:
+          type: string
+          maxLength: 500
+        emotions:
+          type: array
+          items:
+            $ref: '#/components/schemas/EmotionDefinition'
+        defaultEmotion:
+          type: string
+
+    EmotionPolicyListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/EmotionPolicy'
+        pagination:
+          $ref: '#/components/schemas/Pagination'
+
+    EmotionAnalyzeRequest:
+      type: object
+      required: [text]
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 5000
+
+    EmotionAnalysis:
+      type: object
+      required: [primary, confidence]
+      properties:
+        primary:
+          type: string
+        secondary:
+          type: array
+          items:
+            type: string
+        confidence:
+          type: number
+        emotions:
+          type: array
+          items:
+            type: object
+            properties:
+              emotion:
+                type: string
+              score:
+                type: number
+
+    # ==========================================================================
+    # ADMIN SCHEMAS
+    # ==========================================================================
+    AdminUserDetail:
+      allOf:
+        - $ref: '#/components/schemas/User'
+        - type: object
+          properties:
+            sessions:
+              type: integer
+            messages:
+              type: integer
+            lastLoginAt:
+              type: string
+              format: date-time
+            loginCount:
+              type: integer
+            violations:
+              type: array
+              items:
+                type: object
+
+    AdminUserListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminUserDetail'
+        pagination:
+          $ref: '#/components/schemas/Pagination'
+
+    AdminUpdateUserRequest:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [active, suspended, deactivated]
+        role:
+          type: string
+          enum: [user, admin, super_admin]
+
+    SuspendUserRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          maxLength: 500
+        duration:
+          type: string
+          description: ISO 8601 duration (e.g., "P7D" for 7 days)
+        permanent:
+          type: boolean
+          default: false
+
+    AdminTenantListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Tenant'
+        pagination:
+          $ref: '#/components/schemas/Pagination'
+
+    SuspendTenantRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          maxLength: 500
+        notifyUsers:
+          type: boolean
+          default: true
+
+    SystemStats:
+      type: object
+      properties:
+        users:
+          type: object
+          properties:
+            total:
+              type: integer
+            active:
+              type: integer
+            newToday:
+              type: integer
+        tenants:
+          type: object
+          properties:
+            total:
+              type: integer
+            active:
+              type: integer
+        characters:
+          type: object
+          properties:
+            total:
+              type: integer
+            active:
+              type: integer
+        sessions:
+          type: object
+          properties:
+            total:
+              type: integer
+            activeToday:
+              type: integer
+            messagesToday:
+              type: integer
+        performance:
+          type: object
+          properties:
+            avgLatencyMs:
+              type: integer
+            errorRate:
+              type: number
+
+    SystemHealth:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [healthy, degraded, unhealthy]
+        timestamp:
+          type: string
+          format: date-time
+        services:
+          type: array
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+              status:
+                type: string
+                enum: [up, down, degraded]
+              latencyMs:
+                type: integer
+              lastChecked:
+                type: string
+                format: date-time
+              message:
+                type: string
+
+    CreateAnnouncementRequest:
+      type: object
+      required: [title, content]
+      properties:
+        title:
+          type: string
+          maxLength: 200
+        content:
+          type: string
+          maxLength: 5000
+        priority:
+          type: string
+          enum: [low, medium, high, critical]
+          default: "medium"
+        targetAudience:
+          type: string
+          enum: [all, users, admins]
+          default: "all"
+        expiresAt:
+          type: string
+          format: date-time
+
+    Announcement:
+      allOf:
+        - $ref: '#/components/schemas/Timestamps'
+        - type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+            title:
+              type: string
+            content:
+              type: string
+            priority:
+              type: string
+            targetAudience:
+              type: string
+            expiresAt:
+              type: string
+              format: date-time
+            createdBy:
+              type: string
+              format: uuid
+
+    # ==========================================================================
+    # AUDIT SCHEMAS
+    # ==========================================================================
+    AuditLogEntry:
+      type: object
+      required: [id, timestamp, action, actor]
+      properties:
+        id:
+          type: string
+          format: uuid
+        timestamp:
+          type: string
+          format: date-time
+        action:
+          type: string
+          enum: [CREATE, READ, UPDATE, DELETE, LOGIN, LOGOUT, EXPORT, DELETE_DATA]
+        resource:
+          type: string
+          enum: [user, tenant, character, chat_session, memory, emotion_policy]
+        resourceId:
+          type: string
+          format: uuid
+        actor:
+          type: object
+          properties:
+            type:
+              type: string
+              enum: [user, system, api]
+            id:
+              type: string
+              format: uuid
+            email:
+              type: string
+        tenantId:
+          type: string
+          format: uuid
+        ipAddress:
+          type: string
+        userAgent:
+          type: string
+        changes:
+          type: object
+          description: Before/after values for update operations
+        metadata:
+          type: object
+
+    AuditLogListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditLogEntry'
+        pagination:
+          $ref: '#/components/schemas/Pagination'
+
+    AuditExportRequest:
+      type: object
+      required: [format, from, to]
+      properties:
+        format:
+          type: string
+          enum: [json, csv]
+        from:
+          type: string
+          format: date-time
+        to:
+          type: string
+          format: date-time
+        filters:
+          type: object
+          properties:
+            userId:
+              type: string
+              format: uuid
+            tenantId:
+              type: string
+              format: uuid
+            action:
+              type: string
+            resource:
+              type: string
+
+    ExportJob:
+      type: object
+      required: [id, status]
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [pending, processing, completed, failed]
+        createdAt:
+          type: string
+          format: date-time
+        completedAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+        downloadUrl:
+          type: string
+          format: uri
+        size:
+          type: integer
+          description: File size in bytes
+        error:
+          type: string
+
+    # ==========================================================================
+    # PRIVACY SCHEMAS
+    # ==========================================================================
+    DataExportRequest:
+      type: object
+      properties:
+        include:
+          type: array
+          items:
+            type: string
+            enum: [profile, chat_history, memories, settings, audit_logs]
+        format:
+          type: string
+          enum: [json, zip]
+          default: "zip"
+
+    DataDeletionRequest:
+      type: object
+      required: [confirmation]
+      properties:
+        confirmation:
+          type: string
+          description: Must be "DELETE_ALL_MY_DATA" to confirm
+        reason:
+          type: string
+          maxLength: 500
+        include:
+          type: array
+          items:
+            type: string
+            enum: [profile, chat_history, memories, settings]
+
+    DeletionJob:
+      type: object
+      required: [id, status]
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [pending, processing, completed, failed, cancelled]
+        createdAt:
+          type: string
+          format: date-time
+        completedAt:
+          type: string
+          format: date-time
+        itemsProcessed:
+          type: integer
+        itemsTotal:
+          type: integer
+        error:
+          type: string
+
+    ConsentPreferences:
+      type: object
+      properties:
+        userId:
+          type: string
+          format: uuid
+        analytics:
+          type: boolean
+          default: true
+        marketing:
+          type: boolean
+          default: false
+        memoryStorage:
+          type: boolean
+          default: true
+        dataSharing:
+          type: boolean
+          default: false
+        updatedAt:
+          type: string
+          format: date-time
+
+    UpdateConsentRequest:
+      type: object
+      properties:
+        analytics:
+          type: boolean
+        marketing:
+          type: boolean
+        memoryStorage:
+          type: boolean
+        dataSharing:
+          type: boolean

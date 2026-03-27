@@ -1,0 +1,190 @@
+# Task 2 Evidence: Error Model Verification
+
+## Error Model Structure
+
+All errors follow the standardized format defined in the OpenAPI spec:
+
+```yaml
+error:
+  code: "ERROR_CODE"           # Machine-readable uppercase snake_case
+  status: 400                  # HTTP status code
+  message: "Human description" # User-friendly error message
+  remediation: "How to fix"    # Actionable guidance
+  details: {}                  # Optional additional context
+```
+
+## Error Code Categories Verified
+
+### AUTH Category (12 codes)
+Verified codes in spec:
+- AUTH_MISSING_TOKEN (401)
+- AUTH_INVALID_TOKEN (401)
+- AUTH_EXPIRED_TOKEN (401)
+- AUTH_INVALID_CREDENTIALS (401)
+- AUTH_ACCOUNT_LOCKED (401)
+- AUTH_ACCOUNT_SUSPENDED (401)
+- AUTH_OAUTH_FAILED (401)
+- AUTH_INVALID_REFRESH_TOKEN (401)
+- AUTH_REFRESH_TOKEN_EXPIRED (401)
+- AUTH_MFA_REQUIRED (401)
+- AUTH_MFA_INVALID (401)
+- AUTH_INSUFFICIENT_PERMISSIONS (403)
+- AUTH_TOKEN_REVOKED (401)
+
+### TENANT Category (8 codes)
+- TENANT_NOT_FOUND (404)
+- TENANT_ACCESS_DENIED (403)
+- TENANT_SUSPENDED (403)
+- TENANT_DELETED (404)
+- TENANT_LIMIT_REACHED (403)
+- TENANT_USER_LIMIT (403)
+- TENANT_CHARACTER_LIMIT (403)
+- TENANT_QUOTA_EXCEEDED (429)
+
+### CHARACTER Category (8 codes)
+- CHARACTER_NOT_FOUND (404)
+- CHARACTER_ACCESS_DENIED (403)
+- CHARACTER_NAME_EXISTS (409)
+- CHARACTER_INVALID_PERSONA (400)
+- CHARACTER_INVALID_MODEL (400)
+- CHARACTER_ARCHIVED (400)
+- CHARACTER_VERSION_NOT_FOUND (404)
+- CHARACTER_MAX_VERSIONS (400)
+
+### CHAT Category (11 codes)
+- CHAT_SESSION_NOT_FOUND (404)
+- CHAT_SESSION_CLOSED (400)
+- CHAT_SESSION_ACCESS_DENIED (403)
+- CHAT_CHARACTER_UNAVAILABLE (400)
+- CHAT_MESSAGE_TOO_LONG (400)
+- CHAT_EMPTY_MESSAGE (400)
+- CHAT_MODEL_ERROR (500)
+- CHAT_STREAM_ERROR (500)
+- CHAT_RATE_LIMIT (429)
+- CHAT_CONTENT_FILTERED (400)
+- CHAT_CONTEXT_TOO_LONG (400)
+
+### MEMORY Category (6 codes)
+- MEMORY_NOT_FOUND (404)
+- MEMORY_ACCESS_DENIED (403)
+- MEMORY_RETRIEVAL_ERROR (500)
+- MEMORY_MAX_ENTRIES (400)
+- MEMORY_INVALID_QUERY (400)
+- MEMORY_REVIEW_PENDING (400)
+
+### EMOTION Category (6 codes)
+- EMOTION_POLICY_NOT_FOUND (404)
+- EMOTION_POLICY_ACCESS_DENIED (403)
+- EMOTION_INVALID_DEFINITION (400)
+- EMOTION_INVALID_TRANSITION (400)
+- EMOTION_ANALYSIS_ERROR (500)
+- EMOTION_POLICY_IN_USE (400)
+
+### ADMIN Category (9 codes)
+- ADMIN_ACCESS_REQUIRED (403)
+- ADMIN_SUPER_ACCESS_REQUIRED (403)
+- ADMIN_USER_NOT_FOUND (404)
+- ADMIN_TENANT_NOT_FOUND (404)
+- ADMIN_CANNOT_SUSPEND_SELF (400)
+- ADMIN_CANNOT_DELETE_SELF (400)
+- ADMIN_USER_ALREADY_SUSPENDED (400)
+- ADMIN_TENANT_ALREADY_SUSPENDED (400)
+- ADMIN_INVALID_ANNOUNCEMENT (400)
+
+### AUDIT Category (5 codes)
+- AUDIT_ACCESS_DENIED (403)
+- AUDIT_INVALID_DATE_RANGE (400)
+- AUDIT_RANGE_TOO_LARGE (400)
+- AUDIT_EXPORT_FAILED (500)
+- AUDIT_EXPORT_NOT_FOUND (404)
+
+### PRIVACY Category (7 codes)
+- PRIVACY_EXPORT_RATE_LIMIT (429)
+- PRIVACY_EXPORT_NOT_READY (400)
+- PRIVACY_EXPORT_EXPIRED (410)
+- PRIVACY_DELETE_INVALID_CONFIRMATION (400)
+- PRIVACY_DELETE_IN_PROGRESS (400)
+- PRIVACY_DELETE_FAILED (500)
+- PRIVACY_DELETE_NOT_FOUND (404)
+
+### VALIDATION Category (11 codes)
+- VALIDATION_REQUIRED_FIELD (400)
+- VALIDATION_INVALID_FORMAT (400)
+- VALIDATION_INVALID_TYPE (400)
+- VALIDATION_TOO_LONG (400)
+- VALIDATION_TOO_SHORT (400)
+- VALIDATION_INVALID_EMAIL (400)
+- VALIDATION_INVALID_UUID (400)
+- VALIDATION_INVALID_DATE (400)
+- VALIDATION_INVALID_ENUM (400)
+- VALIDATION_INVALID_JSON (400)
+- VALIDATION_INVALID_PARAMETER (400)
+
+### RATE_LIMIT Category (4 codes)
+- RATE_LIMIT_EXCEEDED (429)
+- RATE_LIMIT_BURST (429)
+- RATE_LIMIT_DAILY (429)
+- RATE_LIMIT_CONCURRENT (429)
+
+### INTERNAL Category (8 codes)
+- INTERNAL_ERROR (500)
+- INTERNAL_DATABASE_ERROR (500)
+- INTERNAL_CACHE_ERROR (500)
+- INTERNAL_LLM_ERROR (502)
+- INTERNAL_VECTOR_DB_ERROR (502)
+- SERVICE_UNAVAILABLE (503)
+- SERVICE_MAINTENANCE (503)
+- GATEWAY_TIMEOUT (504)
+
+## Total Error Codes Cataloged: 95
+
+## HTTP Status Mapping
+
+| Status | Category | Count |
+|--------|----------|-------|
+| 400 | Bad Request / Validation | 38 |
+| 401 | Unauthorized | 14 |
+| 403 | Forbidden | 14 |
+| 404 | Not Found | 15 |
+| 409 | Conflict | 1 |
+| 410 | Gone | 1 |
+| 429 | Rate Limit | 8 |
+| 500 | Internal Server Error | 4 |
+| 502 | Bad Gateway | 2 |
+| 503 | Service Unavailable | 2 |
+| 504 | Gateway Timeout | 1 |
+
+## Response Headers
+
+All error responses include:
+- X-Request-Id: Unique identifier for support
+- X-RateLimit-Limit: Request limit for window
+- X-RateLimit-Remaining: Remaining requests
+- X-RateLimit-Reset: Unix timestamp for reset
+- Retry-After: Seconds to wait (429/503)
+
+## Naming Convention
+
+All codes follow: `{DOMAIN}_{ERROR_TYPE}`
+- DOMAIN: Uppercase (AUTH, TENANT, CHARACTER, CHAT, MEMORY, EMOTION, ADMIN, AUDIT, PRIVACY, VALIDATION, RATE_LIMIT, INTERNAL)
+- ERROR_TYPE: Uppercase snake_case describing the error
+
+## OpenAPI Integration
+
+Error schemas defined in OpenAPI:
+1. `Error` - Base error schema with code, status, message, remediation, details
+2. `ValidationError` - Extends Error with field-specific validation errors array
+
+Error response components:
+- UnauthorizedError (401)
+- ForbiddenError (403)
+- NotFoundError (404)
+- ValidationError (400)
+- RateLimitError (429)
+
+All endpoints reference these components for consistent error responses.
+
+## Files Created
+
+- [x] packages/contracts/error-catalog.md (217 lines)
+- [x] packages/contracts/openapi.yaml (Error schemas and responses)

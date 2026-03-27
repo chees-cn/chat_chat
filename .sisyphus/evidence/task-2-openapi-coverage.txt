@@ -1,0 +1,193 @@
+# Task 2 Evidence: OpenAPI Specification Coverage
+
+## Summary
+
+OpenAPI 3.1 specification created at `packages/contracts/openapi.yaml`.
+
+**Total Lines**: 2963 lines  
+**Endpoints Defined**: 62  
+**Schemas Defined**: 52  
+**Response Components**: 5  
+**Security Schemes**: 1 (Bearer JWT)
+
+## Domain Coverage
+
+### 1. AUTH Domain (4 endpoints)
+- [x] POST /api/v1/auth/login
+- [x] POST /api/v1/auth/refresh
+- [x] POST /api/v1/auth/logout
+- [x] GET /api/v1/auth/me
+
+### 2. TENANTS Domain (5 endpoints)
+- [x] GET /api/v1/tenants
+- [x] POST /api/v1/tenants
+- [x] GET /api/v1/tenants/{tenantId}
+- [x] PATCH /api/v1/tenants/{tenantId}
+- [x] DELETE /api/v1/tenants/{tenantId}
+- [x] GET /api/v1/tenants/{tenantId}/users
+
+### 3. CHARACTERS Domain (7 endpoints)
+- [x] GET /api/v1/characters
+- [x] POST /api/v1/characters
+- [x] GET /api/v1/characters/{characterId}
+- [x] PATCH /api/v1/characters/{characterId}
+- [x] DELETE /api/v1/characters/{characterId}
+- [x] GET /api/v1/characters/{characterId}/versions
+- [x] POST /api/v1/characters/{characterId}/versions/{versionId}/restore
+- [x] POST /api/v1/characters/{characterId}/clone
+
+### 4. CHAT Domain (7 endpoints)
+- [x] GET /api/v1/chat/sessions
+- [x] POST /api/v1/chat/sessions
+- [x] GET /api/v1/chat/sessions/{sessionId}
+- [x] DELETE /api/v1/chat/sessions/{sessionId}
+- [x] GET /api/v1/chat/sessions/{sessionId}/messages
+- [x] POST /api/v1/chat/sessions/{sessionId}/stream (SSE)
+- [x] POST /api/v1/chat/sessions/{sessionId}/regenerate
+- [x] POST /api/v1/chat/sessions/{sessionId}/feedback
+
+### 5. MEMORY Domain (4 endpoints)
+- [x] POST /api/v1/memory/retrieve
+- [x] GET /api/v1/memory/review
+- [x] POST /api/v1/memory/{memoryId}/review
+- [x] DELETE /api/v1/memory/{memoryId}
+
+### 6. EMOTION Domain (5 endpoints)
+- [x] GET /api/v1/emotion/policies
+- [x] POST /api/v1/emotion/policies
+- [x] GET /api/v1/emotion/policies/{policyId}
+- [x] PATCH /api/v1/emotion/policies/{policyId}
+- [x] DELETE /api/v1/emotion/policies/{policyId}
+- [x] POST /api/v1/emotion/analyze
+
+### 7. ADMIN Domain (8 endpoints)
+- [x] GET /api/v1/admin/users
+- [x] GET /api/v1/admin/users/{userId}
+- [x] PATCH /api/v1/admin/users/{userId}
+- [x] POST /api/v1/admin/users/{userId}/suspend
+- [x] GET /api/v1/admin/tenants
+- [x] POST /api/v1/admin/tenants/{tenantId}/suspend
+- [x] GET /api/v1/admin/system/stats
+- [x] GET /api/v1/admin/system/health
+- [x] POST /api/v1/admin/announcements
+
+### 8. AUDIT Domain (2 endpoints)
+- [x] GET /api/v1/audit/logs
+- [x] POST /api/v1/audit/export
+
+### 9. PRIVACY Domain (5 endpoints)
+- [x] POST /api/v1/privacy/export
+- [x] GET /api/v1/privacy/export/{exportId}/download
+- [x] POST /api/v1/privacy/delete
+- [x] GET /api/v1/privacy/delete/{deletionId}/status
+- [x] GET /api/v1/privacy/consent
+- [x] PUT /api/v1/privacy/consent
+
+## Schema Coverage
+
+### Core Schemas (8)
+- Error
+- ValidationError
+- Pagination
+- Timestamps
+- TokenResponse
+- User
+- Tenant
+- TenantMembership
+
+### Character Schemas (8)
+- Character
+- CharacterPersona
+- ModelConfig
+- MemoryConfig
+- CharacterEmotionConfig
+- CreateCharacterRequest
+- UpdateCharacterRequest
+- CharacterVersion
+
+### Chat Schemas (6)
+- ChatSession
+- CreateChatSessionRequest
+- ChatMessage
+- ChatMessageRequest
+- MessageListResponse
+- MessageFeedbackRequest
+
+### SSE Schemas (5)
+- SSEStream
+- SSEStartEvent
+- SSETokenEvent
+- SSECompleteEvent
+- SSEErrorEvent
+
+### Memory Schemas (5)
+- Memory
+- MemoryRetrieveRequest
+- MemoryRetrieveResponse
+- MemoryReviewRequest
+
+### Emotion Schemas (8)
+- EmotionPolicy
+- EmotionDefinition
+- EmotionTransition
+- CreateEmotionPolicyRequest
+- UpdateEmotionPolicyRequest
+- EmotionPolicyListResponse
+- EmotionAnalyzeRequest
+- EmotionAnalysis
+
+### Admin Schemas (7)
+- AdminUserDetail
+- AdminUpdateUserRequest
+- SuspendUserRequest
+- SuspendTenantRequest
+- SystemStats
+- SystemHealth
+- Announcement
+
+### Audit Schemas (3)
+- AuditLogEntry
+- AuditExportRequest
+- ExportJob
+
+### Privacy Schemas (4)
+- DataExportRequest
+- DataDeletionRequest
+- DeletionJob
+- ConsentPreferences
+
+## Security
+
+- Bearer JWT authentication scheme defined
+- Security applied globally to all endpoints except auth/login and auth/refresh
+
+## Response Components
+
+- 401 UnauthorizedError
+- 403 ForbiddenError
+- 404 NotFoundError
+- 400 ValidationError
+- 429 RateLimitError
+
+## API Namespace Strategy
+
+All endpoints follow the documented namespace strategy:
+- /api/v1/auth - Authentication
+- /api/v1/tenants - Tenant management
+- /api/v1/characters - Character CRUD
+- /api/v1/chat - Chat sessions
+- /api/v1/memory - Memory management
+- /api/v1/emotion - Emotion policies
+- /api/v1/admin - Administrative
+- /api/v1/audit - Audit logging
+- /api/v1/privacy - Privacy controls
+
+## Verification
+
+Files created:
+- [x] packages/contracts/openapi.yaml (2963 lines)
+- [x] packages/contracts/error-catalog.md (217 lines)
+- [x] packages/contracts/sse-events.md (370 lines)
+- [x] docs/sdk-examples/curl-examples.sh (437 lines)
+- [x] docs/sdk-examples/javascript-sdk.js (553 lines)
+- [x] docs/sdk-examples/python_sdk.py (806 lines)

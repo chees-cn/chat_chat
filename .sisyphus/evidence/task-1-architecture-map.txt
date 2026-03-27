@@ -1,0 +1,114 @@
+================================================================================
+TASK 1 EVIDENCE: MONOREPO ARCHITECTURE MAP
+================================================================================
+Task: Monorepo topology, app boundaries, and engineering standards
+Date: 2026-03-27
+Status: COMPLETED
+
+================================================================================
+DIRECTORY STRUCTURE CREATED
+================================================================================
+
+virtual-character-chat/
+├── apps/
+│   ├── backend/              # Node.js API server
+│   │   └── package.json      # Workspace config with scripts
+│   ├── pwa/                  # Progressive Web App (mobile user interface)
+│   │   └── package.json      # Vue 3 + Vite workspace config
+│   └── admin/                # Admin console
+│       └── package.json      # Vue 3 + Element Plus workspace config
+├── packages/
+│   ├── shared/               # Shared utilities, constants, helpers
+│   │   └── package.json      # Common code workspace config
+│   └── contracts/            # API contracts, Zod schemas, types
+│       └── package.json      # Schema definitions workspace config
+├── .sisyphus/
+│   └── evidence/             # Work evidence storage
+├── package.json              # Root workspace configuration
+├── pnpm-workspace.yaml       # pnpm workspace definition
+└── ENGINEERING.md            # Engineering standards documentation
+
+================================================================================
+WORKSPACE CONFIGURATION
+================================================================================
+
+Root package.json:
+- Name: virtual-character-chat
+- Version: 0.0.1
+- Private: true
+- Package Manager: pnpm@8.12.0
+- Node Requirement: >=18.0.0
+
+Workspace Scripts:
+  - dev:backend    - Run backend dev server
+  - dev:pwa        - Run PWA dev server
+  - dev:admin      - Run admin dev server
+  - build          - Build all workspaces
+  - test           - Run all tests
+  - lint           - Lint all code
+  - typecheck      - Type check all code
+
+pnpm-workspace.yaml:
+  packages:
+    - 'apps/*'
+    - 'packages/*'
+
+================================================================================
+WORKSPACE DEPENDENCIES
+================================================================================
+
+apps/backend:
+  - Dependencies: contracts (workspace:*), shared (workspace:*)
+  - Purpose: API server with User & Admin endpoints
+  
+apps/pwa:
+  - Dependencies: contracts (workspace:*), shared (workspace:*), vue, vue-router, pinia
+  - Purpose: Mobile PWA for end users
+  
+apps/admin:
+  - Dependencies: contracts (workspace:*), shared (workspace:*), vue, vue-router, pinia, element-plus
+  - Purpose: Admin console for character/user management
+
+packages/shared:
+  - Dependencies: None (leaf package)
+  - Purpose: Utilities, constants, helpers
+  
+packages/contracts:
+  - Dependencies: zod (for runtime validation)
+  - Purpose: API schemas, TypeScript types, validation
+
+================================================================================
+ARCHITECTURE DECISIONS DOCUMENTED
+================================================================================
+
+1. PWA-Only Strategy (No Native Mobile)
+   - Rationale: Single codebase, faster deployment, sufficient for chat use case
+   - Location: ENGINEERING.md "Architecture Decisions" section
+
+2. Separate Admin/User Applications
+   - Rationale: Security isolation, different personas, independent deployment
+   - Apps: apps/pwa (user) vs apps/admin (administrator)
+
+3. Workspace-Per-App Structure
+   - Rationale: Clear boundaries, independent versioning, granular builds
+   - Tool: pnpm workspaces
+
+4. Dedicated Contracts Package
+   - Rationale: Single source of truth, runtime validation, type safety
+   - Package: packages/contracts with Zod schemas
+
+================================================================================
+VERIFICATION CHECKLIST
+================================================================================
+
+[✓] Directory structure created: apps/backend, apps/pwa, apps/admin
+[✓] Directory structure created: packages/shared, packages/contracts
+[✓] Root package.json with workspace configuration
+[✓] Individual package.json files for each workspace
+[✓] pnpm-workspace.yaml configuration
+[✓] ENGINEERING.md created with standards
+[✓] .sisyphus/evidence directory created
+
+================================================================================
+END OF ARCHITECTURE MAP
+================================================================================
