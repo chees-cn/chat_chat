@@ -7,6 +7,7 @@
  * @module db/schema
  */
 
+import type { SQLiteTableWithColumns } from 'drizzle-orm/sqlite-core';
 import { 
   sqliteTable, 
   text, 
@@ -18,7 +19,7 @@ import {
   uniqueIndex,
   foreignKey
 } from 'drizzle-orm/sqlite-core';
-import { sql } from 'drizzle-orm';
+import { relations, sql } from 'drizzle-orm';
 
 // ============================================================================
 // Helper Types and Constants
@@ -291,8 +292,8 @@ export const promptVersions = sqliteTable('prompt_versions', {
   
   // Versioning
   version: integer('version').notNull(),
-  parentVersionId: text('parent_version_id')
-    .references(() => promptVersions.id, { onDelete: 'set null' }),
+  parentVersionId: text('parent_version_id'),
+  // Note: Foreign key to promptVersions (self) is defined via relations() to avoid circular reference
   
   // Content blocks
   systemPrompt: text('system_prompt').notNull().default(''),
@@ -396,8 +397,8 @@ export const messages = sqliteTable('messages', {
   // References for assistant messages
   promptVersionId: text('prompt_version_id')
     .references(() => promptVersions.id, { onDelete: 'set null' }),
-  emotionSnapshotId: text('emotion_snapshot_id')
-    .references(() => emotionSnapshots.id, { onDelete: 'set null' }),
+  emotionSnapshotId: text('emotion_snapshot_id'),
+  // Note: Foreign key to emotionSnapshots is defined via relations() to avoid circular reference
   
   // Ordering
   sequence: integer('sequence').notNull(),
@@ -513,8 +514,8 @@ export const memorySummaries = sqliteTable('memory_summaries', {
   
   // Validity
   isActive: integer('is_active', { mode: 'boolean' }).notNull().default(true),
-  replacedById: text('replaced_by_id')
-    .references(() => memorySummaries.id, { onDelete: 'set null' }),
+  replacedById: text('replaced_by_id'),
+  // Note: Foreign key to memorySummaries (self) is defined via relations() to avoid circular reference
   
   createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
 }, (table) => ({
@@ -671,8 +672,8 @@ export const emotionSnapshots = sqliteTable('emotion_snapshots', {
   triggerType: text('trigger_type', {
     enum: ['user_input', 'time_decay', 'memory_recall', 'strategy_rule']
   }).notNull(),
-  triggerMessageId: text('trigger_message_id')
-    .references(() => messages.id, { onDelete: 'set null' }),
+  triggerMessageId: text('trigger_message_id'),
+  // Note: Foreign key to messages is defined via relations() to avoid circular reference
   
   // Computed metrics
   stabilityScore: real('stability_score').notNull(),
@@ -842,3 +843,41 @@ export type NewAuditLog = typeof auditLogs.$inferInsert;
 
 export type PrivacyJob = typeof privacyJobs.$inferSelect;
 export type NewPrivacyJob = typeof privacyJobs.$inferInsert;
+
+// ============================================================================
+// Relations (for circular references)
+// ============================================================================
+
+/**
+ * Define relations separately to avoid circular reference issues
+ */
+
+// Relations for messages <-> emotionSnapshots circular reference
+export const messagesRelations = relations(messages, ({ one }) => ({
+  emotionSnapshot: one(emotionSnapshots, {
+    fields: [messages.emotionSnapshotId],
+    references: [emotionSnapshots.id],
+  }),
+}));
+
+export const emotionSnapshotsRelations = relations(emotionSnapshots, ({ one }) => ({
+  triggerMessage: one(messages, {
+    fields: [emotionSnapshots.triggerMessageId],
+    references: [messages.id],
+  }),
+}));
+
+// Relations for self-referencing tables
+export const promptVersionsRelations = relations(promptVersions, ({ one }) => ({
+  parentVersion: one(promptVersions, {
+    fields: [promptVersions.parentVersionId],
+    references: [promptVersions.id],
+  }),
+}));
+
+export const memorySummariesRelations = relations(memorySummaries, ({ one }) => ({
+  replacedBy: one(memorySummaries, {
+    fields: [memorySummaries.replacedById],
+    references: [memorySummaries.id],
+  }),
+}));
