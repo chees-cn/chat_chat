@@ -8,19 +8,22 @@
 
 // Provider exports
 export {
+  LLMProviderError,
+  LLMRateLimitError,
+  LLMAuthenticationError,
+  LLMContextLengthError,
+  createProvider,
+} from './provider.js';
+
+export type {
   LLMProvider,
   LLMProviderConfig,
   LLMCompletionOptions,
   LLMCompletionResponse,
   LLMStreamChunk,
   ProviderHealthStatus,
-  LLMProviderError,
-  LLMRateLimitError,
-  LLMAuthenticationError,
-  LLMContextLengthError,
   LLMMessage,
   ProviderType,
-  createProvider,
 } from './provider.js';
 
 export {
@@ -34,7 +37,7 @@ export {
 } from './providers/deepseek.js';
 
 // Type exports
-export {
+export type {
   ChatContext,
   ChatMessage,
   ConversationState,
@@ -74,8 +77,8 @@ export {
 // Route exports
 export {
   createChatRoutes,
-  ChatRoutesConfig,
 } from './routes.js';
+export type { ChatRoutesConfig } from './routes.js';
 
 // Stub service implementations (fallback for development/testing)
 export {
